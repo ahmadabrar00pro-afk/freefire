@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FF Player Login</title>
+<style>
+body{margin:0;background:#0b0c11;color:#f4f5f8;font:17px system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:20px 16px;display:grid;gap:14px}
+h1{margin:0;color:#ffc21a}
+.box{background:#171a22;border-top:4px solid #ff7a1a;border-radius:10px;padding:14px;display:grid;gap:10px}
+input,button{font:inherit;padding:10px;border-radius:6px;border:1px solid #2d3240;background:#0b0c11;color:#f4f5f8;min-width:0}
+button{background:#ffc21a;color:#171000;font-weight:700;border:0;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>FF Tournament</h1>
+<div id="msg" role="status"></div>
+<section id="guest" class="box">
+  <form id="auth" style="display:grid;gap:10px">
+    <input id="newName" name="name" placeholder="Your name (for sign up)" maxlength="40" autocomplete="name">
+    <input id="email" name="email" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="password" name="password" type="password" placeholder="Password (6+ characters)" minlength="6" autocomplete="current-password" required>
+    <button value="in">Log in</button>
+    <button value="up">Sign up</button>
+  </form>
+  <button id="forgot" type="button">Forgot password</button>
+  <button id="login" type="button">Sign in with Google</button>
+</section>
+
+<section id="me" class="box" hidden>
+  <strong id="hello"></strong>
+  <div id="stats"></div>
+  <form id="profile" style="display:grid;gap:10px">
+    <input id="ffName" placeholder="Free Fire name" maxlength="40">
+    <input id="ffUid" placeholder="Free Fire UID" maxlength="20">
+    <button>Save profile</button>
+  </form>
+  <button id="logout">Sign out</button>
+</section>
+
+<section id="admin" class="box" hidden>
+  <strong>Admin: players</strong>
+  <div id="players" style="display:grid;gap:14px"></div>
+</section>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, onSnapshot }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBJLZZBNeXjUd4g0LbOmE6HAgdauVsrzWM",
+  authDomain: "free-fire-web-88d74.firebaseapp.com",
+  projectId: "free-fire-web-88d74",
+  storageBucket: "free-fire-web-88d74.firebasestorage.app",
+  messagingSenderId: "80382042393",
+  appId: "1:80382042393:web:9a6b46cee3fe1a1a93a588"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const say = t => $("msg").textContent = t;
+let stops = [];
+
+$("login").onclick = () => signInWithPopup(auth, new GoogleAuthProvider())
+  .catch(e => say("Sign-in failed: " + e.code));
+let newName = "";
+const problems = {
+  "auth/email-already-in-use": "This email already has an account. Log in instead.",
+  "auth/invalid-credential": "Wrong email or password.",
+  "auth/weak-password": "Use at least 6 characters."
+};
+const explain = e => say(problems[e.code] || "Could not continue: " + e.code);
+$("auth").onsubmit = e => {
+  e.preventDefault();
+  say("");
+  const signUp = e.submitter?.value === "up";
+  newName = signUp ? $("newName").value.trim() : "";
+  const action = signUp ? createUserWithEmailAndPassword : signInWithEmailAndPassword;
+  action(auth, $("email").value.trim(), $("password").value).catch(explain);
+};
+$("forgot").onclick = () => {
+  const email = $("email").value.trim();
+  if (!email) return say("Enter your email first.");
+  sendPasswordResetEmail(auth, email).then(() => say("If that email has an account, a reset link is on its way.")).catch(explain);
+};
+$("logout").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async user => {
+  stops.forEach(stop => stop()); stops = [];
+  $("guest").hidden = !!user;
+  if (user) $("auth").reset();
+  $("me").hidden = !user;
+  $("admin").hidden = true;
+  $("players").replaceChildren();
+  $("profile").reset();
+  say("");
+  if (!user) return;
+
+  try {
+    const ref = doc(db, "players", user.uid);
+    if (!(await getDoc(ref)).exists()) {
+      await setDoc(ref, { name: user.displayName || newName || "Player", ffName: "", ffUid: "", coins: 0, played: 0, wins: 0 });
+    }
+
+    stops.push(onSnapshot(ref, snap => {
+      const p = snap.data();
+      if (!p) return;
+      $("hello").textContent = "Welcome, " + p.name;
+      $("stats").textContent = `Coins: ${p.coins} | Matches: ${p.played} | Wins: ${p.wins}`;
+      $("ffName").value = p.ffName;
+      $("ffUid").value = p.ffUid;
+    }));
+
+    $("profile").onsubmit = e => {
+      e.preventDefault();
+      updateDoc(ref, { ffName: $("ffName").value.trim(), ffUid: $("ffUid").value.trim() })
+        .then(() => say("Profile saved."))
+        .catch(() => say("Could not save."));
+    };
+
+    if ((await getDoc(doc(db, "admins", user.uid))).exists()) showAdmin();
+  } catch (e) {
+    say("Could not load your data: " + e.code);
+  }
+});
+
+function showAdmin() {
+  $("admin").hidden = false;
+  stops.push(onSnapshot(collection(db, "players"), snap => {
+    $("players").replaceChildren(...snap.docs.map(d => {
+      const p = d.data();
+      const row = document.createElement("form");
+      row.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:6px";
+      const title = document.createElement("div");
+      title.style.gridColumn = "1/-1";
+      title.textContent = `${p.name} (${p.ffName} ${p.ffUid})`;
+      row.append(title);
+      const inputs = ["coins", "played", "wins"].map(key => {
+        const label = document.createElement("label");
+        label.style.cssText = "display:grid;min-width:0";
+        const input = document.createElement("input");
+        input.type = "number"; input.min = 0; input.value = p[key];
+        label.append(key, input);
+        row.append(label);
+        return [key, input];
+      });
+      const save = document.createElement("button");
+      save.textContent = "Update";
+      save.style.gridColumn = "1/-1";
+      row.append(save);
+      row.onsubmit = e => {
+        e.preventDefault();
+        updateDoc(d.ref, Object.fromEntries(inputs.map(([k, i]) => [k, Number(i.value)])))
+          .then(() => say("Updated " + p.name))
+          .catch(() => say("Could not update."));
+      };
+      return row;
+    }));
+  }));
+}
+</script>
+</body>
+</html>
