@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>FF Tournament Admin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Rajdhani:wght@500;700&display=swap">
+<style>
+/* layout: totals, new-match form, then one card per match */
+:root{color-scheme:dark;--bg:#0b0c11;--card:#171a22;--fg:#f4f5f8;--dim:#a9afbd;--line:#2d3240;--hot:#ff7a1a;--duo:#35c2ff;--gold:#ffc21a;--bad:#ff6b6b}
+body{background:var(--bg);color:var(--fg);font:500 17px/1.35 Rajdhani,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;margin:0;line-height:1.2}
+h1{font-size:34px;color:var(--gold);font-style:italic}h2{font-size:22px}h3{font-size:22px;overflow-wrap:anywhere}
+.box{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--hot);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
+.box.duo{border-top-color:var(--duo)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:grid;gap:3px;color:var(--dim);font-weight:700;min-width:0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;width:100%;min-width:0;box-sizing:border-box}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}
+button{font:700 17px Rajdhani,system-ui,sans-serif;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+button.main{background:var(--gold);border-color:var(--gold);color:#171000}
+button.bad{color:var(--bad)}
+:focus-visible{outline:2px solid var(--duo);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px}
+.player span{overflow-wrap:anywhere;min-width:0}
+.dim{color:var(--dim)}
+.stat b{display:block;font:400 24px Anton,Impact,sans-serif;color:var(--gold)}
+#status{color:var(--bad);min-height:1.2em}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{min-height:150px;display:grid;align-content:end;text-align:left;border:0;padding:14px;color:#fff;background:linear-gradient(150deg,#ff7a1a,#5a1200)}
+.tile.duo{background:linear-gradient(150deg,#1d9be0,#062a55)}
+.tile b{font:400 36px Anton,Impact,sans-serif}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{border:0;border-radius:0;min-height:56px;color:var(--dim)}
+nav button[aria-current=page],.seg button[aria-pressed=true]{color:var(--gold)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#modes{grid-template-columns:1fr}
+main{padding-bottom:96px!important}
+body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.28;background:url(character1.jpg) left center/50% auto no-repeat,url(character2.jpg) right center/50% auto no-repeat;pointer-events:none}
+html{background:var(--bg)}body{background:transparent}
+.box{background:rgba(23,26,34,.9)}
+.banner{display:grid;grid-template-columns:28% minmax(0,1fr) 28%;align-items:center;text-align:center;border-radius:8px;overflow:hidden;background:radial-gradient(circle,#8a2405,#12070a 75%)}
+.banner img{width:100%;height:130px;object-fit:cover;object-position:top}
+.banner b{display:block;font:italic 400 clamp(28px,10vw,56px)/1.2 Anton,Impact,sans-serif;color:var(--gold);text-shadow:3px 3px 0 #e63900}
+[hidden]{display:none!important}
+body{margin:0}
+#login{min-height:44px}
+#viewer{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:16px;cursor:pointer}
+#viewer img{max-width:100%;max-height:90vh}
+.shot{padding:0;border:0}
+.shot img{display:block;width:72px;height:96px;object-fit:cover;border-radius:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>FF TOURNAMENT ADMIN</h1>
+<div id="status" role="status"></div>
+<div class="box" id="gate">
+<h2>Admin login</h2>
+<div id="who" class="dim" style="overflow-wrap:anywhere;user-select:text">Loading…</div>
+<button type="button" class="main" id="login" hidden>Sign in with Google</button>
+<button type="button" id="switch" hidden>Sign out</button>
+</div>
+<div id="app" style="display:grid;gap:16px" hidden>
+<section id="home" style="display:grid;gap:16px">
+<div class="box grid" id="totals"></div>
+<h2>Game modes</h2>
+<div class="tiles"><button class="tile" data-mode="1v1"><b>1v1</b><span id="c1"></span></button><button class="tile duo" data-mode="2v2"><b>2v2</b><span id="c2"></span></button><button class="tile" data-mode="Survival"><b>Survival</b><span>Bermuda</span><span id="c3"></span></button><button class="tile" data-mode="Per Kill"><b>Per Kill</b><span>Bermuda</span><span id="c4"></span></button></div>
+</section>
+<form class="box" id="form" hidden>
+<h2 id="formTitle">New match</h2>
+<label>Match name<input id="name" required maxlength="60"></label>
+<div class="grid">
+<label>Mode<select id="mode"><option value="1v1">1v1 Solo</option><option value="2v2">2v2 Duo</option><option value="Survival">Survival Bermuda</option><option value="Per Kill">Per Kill Bermuda</option></select></label>
+<label>Slots (players or teams)<input id="slots" type="number" min="2" max="100" value="2" required></label>
+<label>Entry fee (coins)<input id="fee" type="number" min="0" required></label>
+<label>Winner prize (coins)<input id="prize" type="number" min="0" required></label>
+<label>Prize pool (coins)<input id="pool" type="number" min="0" required></label>
+<label id="pkwrap" hidden>Coins per kill<input id="perkill" type="number" min="0"></label>
+<label>Date and time<input id="when" type="datetime-local"></label>
+<label>Room ID<input id="room" maxlength="30"></label>
+<label>Room password<input id="pass" maxlength="30"></label>
+</div>
+<label>Description (rules, map, notes)<textarea id="desc" rows="4" maxlength="500"></textarea></label>
+<div class="row"><button class="main" id="save" type="submit">Create match</button><button type="button" id="cancel" hidden>Cancel</button></div>
+</form>
+<section id="matches" style="display:grid;gap:16px" hidden>
+<div class="seg"><button type="button" id="up" aria-pressed="true">Upcoming</button><button type="button" id="done" aria-pressed="false">Completed</button></div>
+<div class="seg" id="modes"><button type="button" id="all">Showing all modes</button></div>
+<div id="list" style="display:grid;gap:16px"></div>
+</section>
+<section id="wallet" style="display:grid;gap:16px" hidden>
+<div class="seg" style="grid-template-columns:repeat(4,1fr)"><button type="button" id="tin" aria-pressed="true">Deposit</button><button type="button" id="tout" aria-pressed="false">Withdraw</button><button type="button" id="ttr" aria-pressed="false">Transfer</button><button type="button" id="tfee" aria-pressed="false">Fees</button></div>
+<form class="box" id="tform" hidden>
+<h2>Transfer coins</h2>
+<label>From<select id="tfrom"></select></label>
+<label>To<select id="tto"></select></label>
+<div class="grid" id="tnew"><label>Player name<input id="tname" maxlength="60"></label><label>FF UID<input id="tuid" maxlength="40"></label></div>
+<label>Coins<input id="tamt" type="number" min="1" step="1" required></label>
+<button class="main" type="submit" id="tsave">Transfer coins</button>
+<div id="terr" role="status" class="dim"></div>
+</form>
+<form class="box" id="wform">
+<h2 id="wtitle">New deposit</h2>
+<p class="dim" style="margin:0">This only records coins. Check any payment yourself before adding them.</p>
+<div class="grid">
+<label>Player name<input id="wname" required maxlength="60"></label>
+<label>FF UID<input id="wuid" maxlength="40"></label>
+<label><span id="wsenderlabel">Money sender name</span><input id="wsender" required maxlength="60"></label>
+<label><span id="wnumlabel">Sent from number</span><input id="wnum" type="tel" inputmode="tel" maxlength="20" required></label>
+<label hidden>Type<select id="wtype"><option value="in">Deposit</option><option value="out">Withdrawal</option><option value="tr">Transfer</option><option value="fee">Fees</option></select></label>
+<label><span id="wamtlabel">Amount (min 100 coins)</span><input id="wamt" type="number" min="100" step="1" required></label>
+<label>Method<input id="wmethod" value="Easypaisa" readonly></label>
+</div>
+<label id="wshotwrap">Receipt screenshot<input id="wshot" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<button class="main" type="submit" id="wsave">Save deposit</button>
+<div id="werr" role="alert" style="color:var(--bad)"></div>
+</form>
+<div class="box"><h2>Balances</h2><div id="balances"></div></div>
+<div class="box"><h2 id="htitle">Deposit history</h2><div id="history"></div></div>
+</section>
+<button type="button" id="logout">Sign out</button>
+</div>
+</main>
+<div id="viewer" hidden><img alt="Receipt"></div>
+<nav hidden><button data-tab="home" aria-current="page">Home</button><button data-tab="matches">Matches</button><button data-tab="form">Create</button><button data-tab="wallet">Wallet</button></nav>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const F=['name','mode','slots','fee','prize','pool','when','room','pass','perkill','desc'];
+let store=null,matches=[],editing=null,confirming=null;const drafts={};
+function h(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});e.append(...kids.filter(k=>k!=null));return e}
+const label=m=>m==='Survival'||m==='Per Kill'?m+' Bermuda':m;
+const rs=n=>(Number(n)||0).toLocaleString('en-PK')+' coins';
+const fail=()=>{$('status').textContent='Could not save. Check your internet and try again.'};
+async function put(m){$('status').textContent='';
+ if(!store){const i=matches.findIndex(x=>x.id===m.id);i<0?matches.unshift(m):matches[i]=m;render();return true}
+ try{const {id,...d}=m;await store.doc(id).set(d);return true}catch(e){fail();return false}}
+async function remove(id){if(!store){matches=matches.filter(x=>x.id!==id);render();return true}try{await store.doc(id).delete();return true}catch(e){fail();return false}}
+let showDone=false,onlyMode='';
+function go(t){['home','matches','form','wallet'].forEach(i=>$(i).hidden=i!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{onlyMode=b.dataset.mode;render();go('matches')});
+$('all').onclick=()=>{onlyMode='';render()};
+[['up',false],['done',true]].forEach(([i,v])=>$(i).onclick=()=>{showDone=v;render()});
+function reset(){editing=null;$('form').reset();pk();$('formTitle').textContent='New match';$('save').textContent='Create match';$('cancel').hidden=true}
+const pk=()=>{const on=$('mode').value==='Per Kill';$('pkwrap').hidden=!on;$('perkill').required=on};
+$('mode').onchange=()=>{pk();if(!editing)$('slots').value={'1v1':2,'2v2':2,Survival:48,'Per Kill':48}[$('mode').value]};
+$('cancel').onclick=()=>{reset();go('matches')};
+$('form').onsubmit=async e=>{e.preventDefault();
+ const old=matches.find(x=>x.id===editing);
+ const m=old?{...old}:{id:'m'+Date.now(),players:[],winner:'',created:Date.now()};
+ F.forEach(k=>m[k]=$(k).value.trim());
+ if(await put(m)){reset();showDone=!!m.winner;onlyMode='';render();go('matches')}};
+function edit(m){editing=m.id;F.forEach(k=>$(k).value=m[k]??'');$('formTitle').textContent='Edit match';$('save').textContent='Save changes';$('cancel').hidden=false;pk();go('form')}
+function announce(m){return `🔥 FREE FIRE ${label(m.mode)} : ${m.name}\n`+(m.when?`🗓 ${new Date(m.when).toLocaleString('en-PK',{dateStyle:'medium',timeStyle:'short'})}\n`:'')+`Entry fee: ${rs(m.fee)}\nWinner prize: ${rs(m.prize)}\n${m.mode==='Per Kill'?'Per kill: '+rs(m.perkill)+'\n':''}Prize pool: ${rs(m.pool)}\nSlots left: ${Math.max(0,m.slots-m.players.length)}${m.desc?'\n\n'+m.desc:''}`}
+function pick(d){const people=[...everyone()];const s=h('select',{ariaLabel:'Choose a wallet player'},h('option',{value:'',textContent:'Choose from wallet'}),...people.map(([k,p])=>h('option',{value:k,textContent:`${p.name} · ${rs(bal(k))}`})));
+ s.onchange=()=>{const p=everyone().get(s.value);if(p){d.n=p.name;d.u=p.uid;d.err='';render()}};return s}
+function card(m){
+ const d=drafts[m.id]||(drafts[m.id]={n:'',u:''});
+ const banner=h('div',{className:'banner'},h('img',{src:'character1.jpg',alt:''}),h('div',null,h('span',{textContent:'FREE FIRE'}),h('b',{textContent:'AHMAD'}),h('span',{textContent:label(m.mode)})),h('img',{src:'character2.jpg',alt:''}));
+ const box=h('section',{className:'box'+(m.mode==='2v2'?' duo':'')},banner,h('h3',{textContent:m.name+' · '+label(m.mode)}),
+  m.desc?h('div',{textContent:m.desc,style:'white-space:pre-wrap;overflow-wrap:anywhere'}):null,
+  h('div',{textContent:`Entry ${rs(m.fee)} · Winner ${rs(m.prize)} · Pool ${rs(m.pool)}${m.mode==='Per Kill'?' · '+rs(m.perkill)+' per kill':''}`}),
+  h('div',{className:'dim',textContent:`${m.players.length}/${m.slots} slots`+(m.when?' · '+new Date(m.when).toLocaleString('en-PK',{dateStyle:'medium',timeStyle:'short'}):'')+(m.room?` · Room ${m.room} / ${m.pass}`:'')}));
+ m.players.forEach((p,i)=>{
+  const paid=h('input',{type:'checkbox',checked:!!p.paid,onchange:()=>put({...m,players:m.players.map((x,j)=>j===i?{...x,paid:paid.checked}:x)})});
+  const kills=m.mode!=='Per Kill'?null:h('label',{className:'row'},'Kills',h('input',{type:'number',min:0,value:p.kills||0,style:'width:80px',onchange:e=>put({...m,players:m.players.map((x,j)=>j===i?{...x,kills:Math.max(0,Math.floor(Number(e.target.value)||0))}:x)})}),h('b',{textContent:rs((p.kills||0)*(Number(m.perkill)||0))}));
+  box.append(h('div',{className:'player'},h('span',{textContent:`${i+1}. ${p.name}${p.uid?' (UID '+p.uid+')':''}`}),
+   h('div',{className:'row'},kills,p.charged!=null?h('span',{textContent:'Paid '+rs(p.charged)}):h('label',{className:'row'},paid,'Paid'),
+    h('button',{type:'button',className:'bad',textContent:'Remove',onclick:()=>leave(m,i)}))))});
+ if(m.players.length<Number(m.slots)){
+  const n=h('input',{value:d.n,required:true,maxLength:60,placeholder:m.mode==='2v2'?'Team or both names':'Player name',ariaLabel:'Player name',oninput:()=>d.n=n.value});
+  const u=h('input',{value:d.u,maxLength:40,placeholder:'FF UID',ariaLabel:'Free Fire UID',oninput:()=>d.u=u.value});
+  box.append(h('form',{className:'grid',onsubmit:e=>{e.preventDefault();d.n=n.value;d.u=u.value;join(m,d)}},pick(d),n,u,h('button',{textContent:m.fee>0?'Join for '+rs(m.fee):'Add player'})));
+  if(d.err)box.append(h('div',{role:'alert',textContent:d.err,style:'color:var(--bad)'}));
+ }
+ if(m.players.length){
+  const s=h('select',{onchange:()=>put({...m,winner:s.value})},h('option',{value:'',textContent:'Not decided'}),...m.players.map(p=>h('option',{value:p.name,textContent:p.name})));
+  s.value=m.winner||'';box.append(h('label',{},'Winner',s));
+ }
+ const out=h('textarea',{rows:7,readOnly:true,hidden:true,value:announce(m),ariaLabel:'Announcement text'});
+ const copy=h('button',{type:'button',textContent:'Copy announcement',onclick:()=>{navigator.clipboard.writeText(out.value).then(()=>copy.textContent='Copied').catch(()=>{out.hidden=false;out.select()})}});
+ const del=h('button',{type:'button',className:'bad',textContent:confirming===m.id?'Tap again to delete':'Delete',onclick:()=>{if(confirming===m.id){confirming=null;drop(m)}else{confirming=m.id;render()}}});
+ box.append(h('div',{className:'row'},copy,h('button',{type:'button',textContent:'Edit',onclick:()=>edit(m)}),del),out);
+ return box}
+function render(){
+ const paid=matches.reduce((t,m)=>t+m.players.filter(p=>p.paid).length*(Number(m.fee)||0),0);
+ const won=matches.filter(m=>m.winner).reduce((t,m)=>t+(Number(m.prize)||0)+(m.mode==='Per Kill'?m.players.reduce((k,p)=>k+(p.kills||0),0)*(Number(m.perkill)||0):0),0);
+ $('totals').replaceChildren(...[['Matches',matches.length],['Entry coins paid',rs(paid)],['Winner coins',rs(won)],['Difference',rs(paid-won)]].map(([a,b])=>h('div',{className:'stat'},h('span',{className:'dim',textContent:a}),h('b',{textContent:b}))));
+ ['1v1','2v2','Survival','Per Kill'].forEach((x,i)=>$('c'+(i+1)).textContent=matches.filter(m=>m.mode===x&&!m.winner).length+' upcoming');
+ $('up').setAttribute('aria-pressed',!showDone);$('done').setAttribute('aria-pressed',showDone);
+ $('modes').hidden=!onlyMode;$('all').textContent=label(onlyMode)+' only. Show all modes';
+ const shown=matches.filter(m=>!!m.winner===showDone&&(!onlyMode||m.mode===onlyMode));
+ $('list').replaceChildren(...(shown.length?shown.map(card):[h('p',{className:'dim',textContent:showDone?'No completed matches yet.':'No upcoming matches. Tap Create to add one.'})]))}
+let entries=[],wstore=null,wdel=null,busy=false;
+async function log(type,p,amount,m){const e={type,name:p.name,uid:p.uid||'',amount,match:m.name,matchId:m.id,created:Date.now()};
+ if(!wstore){entries.unshift({...e,id:'w'+Math.random()});wrender();render();return true}
+ try{await wstore.add(e);return true}catch(x){fail();return false}}
+function find(name,uid){const low=t=>String(t||'').trim().toLowerCase();
+ return [...everyone().values()].find(x=>uid?low(x.uid)===low(uid):low(x.name)===low(name))}
+async function join(m,d){if(busy)return;const fee=Number(m.fee)||0,typed={name:d.n.trim(),uid:d.u.trim()};
+ if(!typed.name)return;const w=find(typed.name,typed.uid),who=w?{name:typed.name,uid:w.uid}:typed;
+ if(w&&!w.uid)who.name=w.name;
+ const have=w?bal(key(w)):0;
+ if(have<fee){d.err=`${typed.name} has ${rs(have)} and needs ${rs(fee)}. Add coins in Wallet first.`;render();return}
+ if(m.players.some(x=>key(x)===key(who))){d.err='This player has already joined.';render();return}
+ busy=true;d.err='';
+ if(!fee||await log('fee',who,fee,m)){const player={...who,paid:true,charged:fee};d.n=d.u='';
+  if(!await put({...m,players:[...m.players,player]})&&fee)await log('refund',who,fee,m)}
+ busy=false;render()}
+async function leave(m,i){if(busy)return;busy=true;const p=m.players[i];
+ if(await put({...m,players:m.players.filter((_,j)=>j!==i),winner:m.winner===p.name?'':m.winner})&&p.charged&&!m.winner)await log('refund',p,p.charged,m);
+ busy=false}
+async function drop(m){if(busy)return;busy=true;
+ if(await remove(m.id)&&!m.winner)for(const p of m.players)if(p.charged)await log('refund',p,p.charged,m);
+ busy=false}
+const key=e=>(e.uid||e.name).trim().toLowerCase();
+const bal=k=>entries.reduce((t,e)=>{if(e.type==='tr')return t+(key(e.to)===k?e.amount:0)-(e.from&&key(e.from)===k?e.amount:0);return key(e)===k?t+(e.type==='in'||e.type==='refund'?1:-1)*e.amount:t},0);
+function everyone(){const m=new Map();entries.forEach(e=>(e.type==='tr'?[e.to,e.from]:[e]).forEach(x=>{if(x&&!m.has(key(x)))m.set(key(x),{name:x.name,uid:x.uid||''})}));return m}
+function fill(sel,first,people){const v=sel.value;sel.replaceChildren(h('option',{value:first[0],textContent:first[1]}),...[...people].map(([k,p])=>h('option',{value:k,textContent:`${p.name}${p.uid?' (UID '+p.uid+')':''} · ${rs(bal(k))}`})));sel.value=people.has(v)?v:first[0]}
+function wrender(){
+ const people=everyone();
+ fill($('tfrom'),['','Admin (me)'],people);fill($('tto'),['','New player'],people);$('tnew').hidden=!!$('tto').value;
+ const none=t=>h('p',{className:'dim',textContent:t});
+ $('balances').replaceChildren(...(people.size?[...people].map(([k,e])=>h('div',{className:'player'},h('span',{textContent:e.name+(e.uid?' (UID '+e.uid+')':'')}),h('b',{textContent:rs(bal(k))}))):[none('No balances yet.')]));
+ const view=$('wtype').value;
+ const list=entries.filter(e=>view==='fee'?e.type==='fee'||e.type==='refund':e.type===view);
+ $('history').replaceChildren(...(list.length?list.map(e=>h('div',{className:'player'},
+  h('span',{textContent:e.match!=null?`${e.type==='fee'?'Fee':'Refund'} ${rs(e.amount)} · ${e.name} · ${e.match}`:e.type==='tr'?`${rs(e.amount)} · ${e.from?e.from.name:'Admin'} to ${e.to.name} · ${new Date(e.created).toLocaleDateString('en-PK')}`:`${e.type==='in'?'Deposit':'Withdrawal'} ${rs(e.amount)} · ${e.name} · ${e.method}${e.sender?(e.type==='in'?' · from ':' · to ')+e.sender:''}${e.number?' · '+e.number:''} · ${new Date(e.created).toLocaleDateString('en-PK')}`}),
+  e.shot?thumb(e.shot,e.name):null,
+  e.match!=null?null:h('button',{type:'button',className:'bad',textContent:wdel===e.id?'Tap again to delete':'Delete',onclick:async()=>{if(wdel!==e.id){wdel=e.id;wrender();return}wdel=null;if(!wstore){entries=entries.filter(x=>x.id!==e.id);wrender();return}try{await wstore.doc(e.id).delete();if(e.shot&&assets)await assets.delete(e.shot)}catch(x){fail()}}}))):[none({in:'No deposits yet.',out:'No withdrawals yet.',tr:'No transfers yet.',fee:'No match fees yet.'}[$('wtype').value])]))}
+$('wform').onsubmit=async ev=>{ev.preventDefault();$('werr').textContent='';
+ const e={name:$('wname').value.trim(),uid:$('wuid').value.trim(),type:$('wtype').value,amount:Number($('wamt').value),method:$('wmethod').value,number:$('wnum').value.trim(),sender:$('wsender').value.trim(),created:Date.now()};
+ if(!e.name){$('werr').textContent='Enter the player name.';return}
+ const min=e.type==='in'?100:150;
+ if(e.amount<min){$('werr').textContent=`Minimum is ${min} coins.`;return}
+ if(e.type==='out'&&e.amount>bal(key(e))){$('werr').textContent='Balance is only '+rs(bal(key(e)))+'. Lower the amount.';return}
+ const file=$('wshot').files[0];$('wsave').disabled=true;
+ if(file){if(!assets){$('werr').textContent='Screenshots cannot be uploaded in this view.';$('wsave').disabled=false;return}
+  try{e.shot=(await assets.upload(file)).id}catch(x){$('werr').textContent='Screenshot did not upload: '+(x.message||'try again');$('wsave').disabled=false;return}}
+ if(wstore){try{await wstore.add(e)}catch(x){$('werr').textContent='Could not save. Try again.';$('wsave').disabled=false;return}}else{entries.unshift({...e,id:'w'+e.created});wrender()}
+ $('wform').reset();$('wsave').disabled=false;section(e.type)};
+function numlabel(){$('wnumlabel').textContent=$('wtype').value==='in'?'Sent from number':'Send to number'}
+function section(t){const d=t==='in',tr=t==='tr';$('wtype').value=t;numlabel();
+ $('wform').hidden=tr||t==='fee';$('tfee').setAttribute('aria-pressed',t==='fee');$('tform').hidden=!tr;$('ttr').setAttribute('aria-pressed',tr);$('terr').textContent='';
+ $('tin').setAttribute('aria-pressed',d);$('tout').setAttribute('aria-pressed',t==='out');$('wamt').min=d?100:150;$('wamtlabel').textContent=`Amount (min ${d?100:150} coins)`;
+ $('wsenderlabel').textContent=d?'Money sender name':'Money receiver name';$('werr').textContent='';
+ $('wtitle').textContent=d?'New deposit':'New withdrawal';$('wsave').textContent=d?'Save deposit':'Save withdrawal';
+ $('htitle').textContent=t==='fee'?'Match fees and refunds':tr?'Transfer history':d?'Deposit history':'Withdrawal history';wrender()}
+$('tin').onclick=()=>{$('wform').reset();section('in')};$('tout').onclick=()=>{$('wform').reset();section('out')};$('ttr').onclick=()=>section('tr');$('tfee').onclick=()=>section('fee');
+$('tto').onchange=()=>$('tnew').hidden=!!$('tto').value;
+$('tform').onsubmit=async ev=>{ev.preventDefault();const say=t=>$('terr').textContent=t;say('');
+ const people=everyone(),from=people.get($('tfrom').value)||null;
+ const to=people.get($('tto').value)||{name:$('tname').value.trim(),uid:$('tuid').value.trim()};
+ const amount=Number($('tamt').value);
+ if(!to.name)return say('Enter the player name.');
+ if(from&&key(from)===key(to))return say('Choose two different players.');
+ if(from&&amount>bal(key(from)))return say(from.name+' has only '+rs(bal(key(from)))+'.');
+ const e={type:'tr',from,to,amount,created:Date.now()};
+ $('tsave').disabled=true;
+ try{if(wstore)await wstore.add(e);else{entries.unshift({...e,id:'w'+e.created});wrender()}
+  $('tform').reset();$('tnew').hidden=false;say(rs(amount)+' sent to '+to.name+'.')}catch(x){say('Could not transfer. Try again.')}
+ $('tsave').disabled=false};
+let assets=null,fdb=null,stops=[];
+const shots={};
+// Receipts are shrunk and kept in Firestore, so no paid storage plan is needed.
+async function shrink(file){
+ const img=await createImageBitmap(file);
+ for(const [side,q] of [[1400,.8],[1100,.7],[800,.6]]){
+  const k=Math.min(1,side/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const data=c.toDataURL('image/jpeg',q);
+  if(data.length<900000)return data}
+ throw new Error('image is too large')}
+function thumb(id,name){
+ const img=h('img',{alt:'Receipt from '+name});
+ (shots[id]||(shots[id]=fdb.collection('receipts').doc(id).get().then(d=>d.data().data)))
+  .then(src=>img.src=src).catch(()=>{delete shots[id];img.alt='Receipt not loaded'});
+ return h('button',{type:'button',className:'shot',onclick:()=>{if(!img.src)return;$('viewer').firstElementChild.src=img.src;$('viewer').hidden=false}},img)}
+$('viewer').onclick=()=>$('viewer').hidden=true;
+function show(admin){$('gate').hidden=admin;$('app').hidden=!admin;document.querySelector('nav').hidden=!admin}
+function clear(){stops.forEach(f=>f());stops=[];entries=[];matches=[];store=wstore=assets=null;
+ reset();$('wform').reset();$('tform').reset();section('in');go('home');render()}
+wrender();
+render();
+(()=>{
+ const cfg=window.FIREBASE_CONFIG;
+ if(!window.firebase||!cfg||cfg.apiKey.startsWith('YOUR_')){$('who').textContent=window.firebase?'Setup needed: paste your Firebase config into firebase-config.js.':'Could not reach Firebase. Check your internet and reload.';return}
+ firebase.initializeApp(cfg);
+ const auth=firebase.auth();fdb=firebase.firestore();
+ const out=()=>auth.signOut();
+ $('logout').onclick=$('switch').onclick=out;
+ $('login').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>$('who').textContent='Sign-in failed: '+e.code);
+ auth.onAuthStateChanged(async user=>{
+  clear();show(false);$('status').textContent='';
+  $('login').hidden=!!user;$('switch').hidden=!user;
+  if(!user){$('who').textContent='Only the admin account can open this panel.';return}
+  $('who').textContent='Checking access…';
+  try{if(!(await fdb.collection('admins').doc(user.uid).get()).exists){$('who').textContent=`${user.email} is not an admin. UID: ${user.uid}`;return}}
+  catch(e){$('who').textContent='Could not check access: '+e.code;return}
+  if(auth.currentUser?.uid!==user.uid)return;
+  store=fdb.collection('matches');
+  wstore=fdb.collection('wallet');
+  const receipts=fdb.collection('receipts');
+  assets={upload:async f=>{const ref=receipts.doc();await ref.set({data:await shrink(f),created:Date.now()});return {id:ref.id}},delete:id=>receipts.doc(id).delete()};
+  show(true);
+  stops.push(wstore.orderBy('created','desc').onSnapshot(s=>{entries=s.docs.map(d=>({...d.data(),id:d.id}));wrender();render()},()=>{$('werr').textContent='Could not load the wallet. Reload the page.'}));
+  stops.push(store.orderBy('created','desc').onSnapshot(s=>{matches=s.docs.map(d=>({players:[],...d.data(),id:d.id}));render()},()=>{$('status').textContent='Could not load your matches. Reload the page.'}));
+ });
+})();
+</script>
+</body>
+</html>
