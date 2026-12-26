@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    match /admins/{id} {
+      allow read: if request.auth != null && request.auth.uid == id;
+    }
+    match /adminProfiles/{id} {
+      allow read: if request.auth != null && request.auth.uid == id;
+      allow create, update: if request.auth != null && request.auth.uid == id
+        && request.resource.data.keys().hasOnly(['firstName','lastName','ffName','ffUid'])
+        && request.auth.token.email == request.resource.data.ffUid + '@ffadmin.example.com';
+    }
+    match /matches/{id} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+      // Joining adds exactly one player and never goes over the slots.
+      allow update: if request.auth != null
+        && !('winner' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joined','lastJoin'])
+        && request.resource.data.joined == resource.data.joined + 1
+        && request.resource.data.joined <= resource.data.slots
+        && request.resource.data.lastJoin == id + '_' + request.auth.uid
+        && !exists(/databases/$(database)/documents/joins/$(request.resource.data.lastJoin))
+        && existsAfter(/databases/$(database)/documents/joins/$(request.resource.data.lastJoin));
+    }
+    match /joins/{id} {
+      allow read: if request.auth != null && (resource.data.owner == request.auth.uid || isAdmin());
+      // A join is valid only if the fee is paid and the slot is taken at the same time.
+      allow create: if request.auth != null
+        && request.resource.data.owner == request.auth.uid
+        && id == request.resource.data.matchId + '_' + request.auth.uid
+        && request.resource.data.fee == get(/databases/$(database)/documents/matches/$(request.resource.data.matchId)).data.fee
+        && getAfter(/databases/$(database)/documents/matches/$(request.resource.data.matchId)).data.lastJoin == id
+        && getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data.lastJoin == id;
+      allow update, delete: if isAdmin();
+    }
+    match /receipts/{id} {
+      allow read: if request.auth != null && (resource.data.owner == request.auth.uid || isAdmin());
+      // A player can only send a new, unapproved receipt of their own.
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['owner','ffUid','coins','image','status','created'])
+        && request.resource.data.owner == request.auth.uid
+        && request.auth.token.email == request.resource.data.ffUid + '@ffplayers.example.com'
+        && request.resource.data.coins is int && request.resource.data.coins >= 100
+        && request.resource.data.image is string && request.resource.data.image.size() < 900000
+        && request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+    match /players/{id} {
+      allow read: if request.auth != null && (request.auth.uid == id || isAdmin());
+      allow create: if request.auth != null && request.auth.uid == id
+        && request.resource.data.keys().hasOnly(['firstName','lastName','ffName','ffUid','coins','played','wins'])
+        && request.auth.token.email == request.resource.data.ffUid + '@ffplayers.example.com'
+        && request.resource.data.coins == 0
+        && request.resource.data.played == 0
+        && request.resource.data.wins == 0;
+      // Players can change only their names. Only the admin changes coins.
+      allow update: if isAdmin() || (request.auth != null && request.auth.uid == id
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['firstName','lastName','ffName']))
+        // Or paying the fee for a new join, without going below zero.
+        || (request.auth != null && request.auth.uid == id
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins','lastJoin'])
+        && !exists(/databases/$(database)/documents/joins/$(request.resource.data.lastJoin))
+        && getAfter(/databases/$(database)/documents/joins/$(request.resource.data.lastJoin)).data.owner == id
+        && resource.data.coins - request.resource.data.coins == getAfter(/databases/$(database)/documents/joins/$(request.resource.data.lastJoin)).data.fee
+        && request.resource.data.coins >= 0);
+    }
+  }
+}
