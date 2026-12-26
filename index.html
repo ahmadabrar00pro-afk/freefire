@@ -112,6 +112,7 @@ const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 const say = t => $("msg").textContent = t;
 let stops = [];
+let asking = null; // the match being joined, and what has been typed
 let mode = "", redraw = () => {};
 function show(tab) {
   document.querySelectorAll("[data-tab]").forEach(s => s.hidden = s.dataset.tab !== tab);
@@ -133,7 +134,7 @@ async function shrink(file) {
   return c.toDataURL("image/jpeg", 0.7);
 }
 // The coins, the slot and the join are saved together or not at all.
-async function join(matchId, user) {
+async function join(matchId, user, ffName, ffUid) {
   const id = matchId + "_" + user.uid;
   const mRef = doc(db, "matches", matchId), pRef = doc(db, "players", user.uid);
   try {
@@ -141,7 +142,7 @@ async function join(matchId, user) {
       const m = (await t.get(mRef)).data(), me = (await t.get(pRef)).data();
       if (me.coins < m.fee) throw new Error("Not enough coins.");
       if (m.joined >= m.slots) throw new Error("This match is full.");
-      t.set(doc(db, "joins", id), { owner: user.uid, matchId, fee: m.fee, ffUid: me.ffUid, ffName: me.ffName });
+      t.set(doc(db, "joins", id), { owner: user.uid, matchId, fee: m.fee, ffUid, ffName });
       t.update(pRef, { coins: increment(-m.fee), lastJoin: id });
       t.update(mRef, { joined: increment(1), lastJoin: id });
     });
@@ -192,7 +193,7 @@ onAuthStateChanged(auth, async user => {
   stops.forEach(stop => stop()); stops = [];
   $("signin").hidden = !!user;
   $("app").hidden = !user;
-  mode = ""; show("home"); $("totals").replaceChildren();
+  mode = ""; asking = null; show("home"); $("totals").replaceChildren();
   $("matches").replaceChildren(); $("mine").replaceChildren(); $("receiptForm").reset();
   $("profile").reset();
   say("");
@@ -230,8 +231,29 @@ onAuthStateChanged(auth, async user => {
       const mine = joined.has(d.id), full = m.joined >= m.slots;
       btn.textContent = m.winner ? "Finished" : mine ? "Joined" : full ? "Full" : "Join";
       btn.disabled = !!m.winner || mine || full;
-      btn.onclick = () => { btn.disabled = true; join(d.id, user); };
-      row.append(btn); return row;
+      btn.onclick = () => {
+        asking = { id: d.id, name: $("ffName").value, uid: user.email.split("@")[0] }; draw();
+      };
+      row.append(btn);
+      if (asking && asking.id === d.id && !mine && !full && !m.winner) {
+        btn.hidden = true;
+        const form = document.createElement("form");
+        form.style.cssText = "display:grid;gap:8px;margin:8px 0";
+        const name = Object.assign(document.createElement("input"), { placeholder: "Game name", required: true, maxLength: 40, value: asking.name });
+        const uid = Object.assign(document.createElement("input"), { placeholder: "Free Fire UID", required: true, inputMode: "numeric", pattern: "[0-9]{6,15}", value: asking.uid });
+        name.oninput = () => asking.name = name.value;
+        uid.oninput = () => asking.uid = uid.value;
+        const ok = Object.assign(document.createElement("button"), { textContent: "Confirm join" });
+        form.append(name, uid, ok);
+        form.onsubmit = e => {
+          e.preventDefault();
+          if (!name.value.trim()) return say("Write your game name.");
+          ok.disabled = true; asking = null;
+          join(d.id, user, name.value.trim(), uid.value.trim()).then(draw);
+        };
+        row.append(form);
+      }
+      return row;
     }) : [line("No matches yet.")]));
     };
     redraw = draw;
