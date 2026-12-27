@@ -67,6 +67,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tile.duo{--g:#1d9be0}
 .tile:nth-child(3){--g:#ffc21a}
 .match-pic{border:2px solid #ffc21a;box-shadow:0 0 12px rgba(255,160,26,.8)}
+.lbtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lbtabs button{padding:12px 4px;border:2px solid #1d9be0;border-radius:12px;background:#10131c;color:#f4f5f8;box-shadow:0 0 10px rgba(29,155,224,.6)}
+.lbtabs button[aria-pressed=true]{border-color:#ffc21a;background:linear-gradient(120deg,#ff7a1a,#ffc21a);color:#171000;box-shadow:0 0 12px #ffc21a,0 0 26px rgba(255,122,26,.8)}
+#leaders{display:grid;gap:12px}
+.lb{--g:#1d9be0;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 10px;border:2px solid var(--g);border-radius:14px;background:linear-gradient(120deg,#171b27,#0d0f16);box-shadow:0 0 9px var(--g)}
+.lb.r1{--g:#ffc21a;box-shadow:0 0 14px var(--g),0 0 30px var(--g)}
+.lb.r2{--g:#cfd8e6;box-shadow:0 0 12px var(--g),0 0 22px var(--g)}
+.lb.r3{--g:#ff8a3d;box-shadow:0 0 12px var(--g),0 0 22px var(--g)}
+.lb .rank{font:400 26px Anton,Impact,sans-serif;text-align:center;color:var(--g)}
+.lb .who{font-weight:700;overflow-wrap:anywhere}
+.lb .who small{display:block;color:#a9afbd;font-weight:500}
+.lb .score{font:400 28px Anton,Impact,sans-serif;color:#ffc21a;text-shadow:0 0 10px rgba(255,194,26,.8);text-align:right}
 </style>
 </head>
 <body>
@@ -140,6 +152,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="box" id="roomPage"></div>
 </section>
 <section data-tab="top" style="display:grid;gap:14px" hidden>
+  <div class="lbtabs">
+    <button type="button" data-sort="played" aria-pressed="false">🎮 Played</button>
+    <button type="button" data-sort="wins" aria-pressed="false">🏆 Wins</button>
+    <button type="button" data-sort="won" aria-pressed="true">🪙 Coins</button>
+  </div>
   <div class="box"><strong>Leaderboard</strong><div id="total"></div><div id="leaders"></div></div>
 </section>
 <section data-tab="wallet" style="display:grid;gap:14px" hidden>
@@ -435,12 +452,28 @@ onAuthStateChanged(auth, async user => {
       sent = JSON.stringify(row);
       setDoc(doc(db, "leaders", user.uid), row).catch(() => {});
     }));
-    stops.push(onSnapshot(collection(db, "leaders"), snap => {
-      const list = snap.docs.map(d => d.data()).filter(x => x.played > 0 || x.wins > 0).sort((a, b) => b.won - a.won || b.wins - a.wins || b.played - a.played);
+    let board = [], sortBy = "won";
+    const drawBoard = () => {
+      const list = board.filter(x => x.played > 0 || x.wins > 0 || x.won > 0).sort((a, b) => b[sortBy] - a[sortBy] || b.won - a.won || b.wins - a.wins || b.played - a.played);
+      const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
       $("total").textContent = "People who played: " + list.length;
-      $("leaders").replaceChildren(...(list.length ? list.slice(0, 50).map((x, i) =>
-        line(`${i + 1}. ${x.name} | Matches ${x.played} | Wins ${x.wins} | Coins won ${x.won}`)) : [line("No players yet.")]));
-    }, () => $("leaders").replaceChildren(line("Not ready. Publish the new Firebase rules."))));
+      $("leaders").replaceChildren(...(list.length ? list.slice(0, 50).map((x, i) => {
+        const row = el("div", "lb r" + (i + 1), ""), who = el("div", "who", x.name);
+        who.append(el("small", "", `Played ${x.played} · Wins ${x.wins} · Coins ${x.won}`));
+        row.append(el("div", "rank", ["🥇", "🥈", "🥉"][i] || String(i + 1)), who, el("div", "score", x[sortBy]));
+        return row;
+      }) : [line("No players yet.")]));
+    };
+    document.querySelectorAll("[data-sort]").forEach(btn => {
+      btn.setAttribute("aria-pressed", btn.dataset.sort === sortBy);
+      btn.onclick = () => {
+        sortBy = btn.dataset.sort;
+        document.querySelectorAll("[data-sort]").forEach(x => x.setAttribute("aria-pressed", x === btn));
+        drawBoard();
+      };
+    });
+    stops.push(onSnapshot(collection(db, "leaders"), snap => { board = snap.docs.map(d => d.data()); drawBoard(); },
+      () => $("leaders").replaceChildren(line("Not ready. Publish the new Firebase rules."))));
 
     stops.push(onSnapshot(ref, snap => {
       const p = snap.data();
