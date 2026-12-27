@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FF Player Login</title>
+<title>GT Gaming Tournament</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0c11">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Rajdhani:wght@500;700&display=swap">
 <style>
 html{background:#0b0c11;color-scheme:dark}
@@ -41,13 +45,22 @@ nav button[aria-current=page]{color:#ffc21a}
 <body>
 <main>
 <h1>GT GAMING TOURNAMENT</h1>
+<button id="install" type="button" hidden>Install app</button>
+<button id="bell" type="button">🔔 Turn on match alerts</button>
+<div id="news" class="box" role="alert" hidden></div>
 <div id="msg" role="status"></div>
+<form id="newPassForm" class="box" hidden>
+  <strong>Set a new password</strong>
+  <input id="nPass" type="password" placeholder="New password (6 or more)" autocomplete="new-password" minlength="6" required>
+  <button>Save password</button>
+</form>
 <div id="signin" style="display:grid;gap:14px">
 <form id="loginForm" class="box">
   <strong>Log in</strong>
   <input id="lUid" inputmode="numeric" placeholder="Free Fire UID" pattern="[0-9]{6,15}" autocomplete="username" required>
   <input id="lPass" type="password" placeholder="Password" autocomplete="current-password" required>
   <button>Log in</button>
+  <button id="forgot" type="button">Forgot password? Use Gmail</button>
 </form>
 <form id="signupForm" class="box">
   <strong>Make a new account</strong>
@@ -80,6 +93,7 @@ nav button[aria-current=page]{color:#ffc21a}
     <input id="ffName" placeholder="Game name" maxlength="40">
     <button>Save profile</button>
   </form>
+  <button id="gmail" type="button">Connect Gmail (for forgot password)</button>
   <button id="logout">Sign out</button>
 </section>
 
@@ -130,7 +144,8 @@ nav button[aria-current=page]{color:#ffc21a}
 import { firebaseConfig } from "./config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signOut, onAuthStateChanged,
-  createUserWithEmailAndPassword, signInWithEmailAndPassword }
+  createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  GoogleAuthProvider, signInWithPopup, linkWithPopup, updatePassword, deleteUser, getAdditionalUserInfo }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, addDoc, query, where, runTransaction, increment }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -250,6 +265,60 @@ $("signupForm").onsubmit = e => {
 
 $("logout").onclick = () => signOut(auth);
 
+// Gmail is only a backup key. Login stays UID + password, so the rules do not change.
+let googling = false;
+const google = new GoogleAuthProvider();
+google.setCustomParameters({ prompt: "select_account" });
+// Google does not allow its login inside the Android app, so the app opens Chrome.
+const inApp = /; wv\)/.test(navigator.userAgent);
+const openChrome = () => { location.href = "http://ahmadabrar00pro-afk.github.io/freefire/index.html"; };
+const hasGmail = user => user.providerData.some(p => p.providerId === "google.com");
+const gmailLabel = user => {
+  $("gmail").disabled = hasGmail(user);
+  $("gmail").textContent = hasGmail(user) ? "Gmail connected ✓" : "Connect Gmail (for forgot password)";
+};
+
+$("gmail").onclick = async () => {
+  if (inApp) return openChrome();
+  try {
+    await linkWithPopup(auth.currentUser, google);
+    gmailLabel(auth.currentUser);
+    say("Gmail connected.");
+  } catch (e) {
+    say(e.code === "auth/credential-already-in-use" ? "This Gmail is already used by another account." : "Could not connect Gmail: " + e.code);
+  }
+};
+
+$("forgot").onclick = async () => {
+  if (inApp) return openChrome();
+  googling = true;
+  try {
+    const result = await signInWithPopup(auth, google);
+    const isPlayer = result.user.email.endsWith("@ffplayers.example.com");
+    if (!isPlayer) {
+      // Not connected to a player. Remove the empty account Google just made.
+      if (getAdditionalUserInfo(result).isNewUser) await deleteUser(result.user);
+      else await signOut(auth);
+      say("This Gmail is not connected to a player account. Ask the admin for help.");
+    } else {
+      $("newPassForm").hidden = false;
+      say("Set your new password. Your UID is " + result.user.email.split("@")[0]);
+      $("nPass").focus();
+    }
+  } catch (e) { say("Gmail login failed: " + e.code); }
+  googling = false;
+};
+
+$("newPassForm").onsubmit = async e => {
+  e.preventDefault();
+  const uid = auth.currentUser.email.split("@")[0];
+  try {
+    await updatePassword(auth.currentUser, $("nPass").value);
+    await signOut(auth);
+    say("Password changed. Log in with UID " + uid);
+  } catch (err) { say("Could not change password: " + err.code); }
+};
+
 onAuthStateChanged(auth, async user => {
   stops.forEach(stop => stop()); stops = [];
   $("signin").hidden = !!user;
@@ -259,12 +328,16 @@ onAuthStateChanged(auth, async user => {
   $("roomPage").replaceChildren(); $("myw").replaceChildren(); $("withdrawForm").reset(); wallet(false);
   $("profile").reset();
   say("");
+  $("newPassForm").reset(); if (!user) $("newPassForm").hidden = true;
   if (!user) return;
   // Only UID accounts can use the player page.
   if (!user.email.endsWith("@ffplayers.example.com")) {
+    if (googling) { $("app").hidden = true; return; }
     await signOut(auth);
     return say("That was the admin login. Log in with your Free Fire UID.");
   }
+
+  gmailLabel(user);
 
   try {
     const ref = doc(db, "players", user.uid);
@@ -380,7 +453,7 @@ onAuthStateChanged(auth, async user => {
     };
     redraw = draw;
     stops.push(onSnapshot(collection(db, "slots"), snap => { slots = snap.docs.map(d => d.data()); draw(); }, () => say("Publish the new Firebase rules.")));
-    stops.push(onSnapshot(collection(db, "matches"), snap => { matches = snap.docs; draw(); }));
+    stops.push(onSnapshot(collection(db, "matches"), snap => { matches = snap.docs; draw(); window.gtAlerts(snap.docs); }));
     stops.push(onSnapshot(query(collection(db, "joins"), where("owner", "==", user.uid)), snap => {
       joined = new Set(snap.docs.map(d => d.data().matchId)); draw();
     }));
@@ -406,6 +479,46 @@ onAuthStateChanged(auth, async user => {
   }
 });
 
+</script>
+<script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+let ask;
+const btn = document.getElementById("install");
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); ask = e; btn.hidden = false; });
+btn.onclick = async () => { btn.hidden = true; await ask.prompt(); };
+
+// New match alerts. They work while the app or page is running.
+const bell = document.getElementById("bell"), news = document.getElementById("news");
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let on = read("gtAlertsOn") === true;
+const allowed = () => window.GTApp ? GTApp.allowed() : "Notification" in window && Notification.permission === "granted";
+const label = () => bell.textContent = !on ? "🔔 Turn on match alerts" : allowed() ? "🔔 Match alerts: ON (tap to turn off)" : "🔔 Alerts ON inside app only (phone alerts blocked)";
+window.gtPermission = label;
+bell.onclick = async () => {
+  on = !on; save("gtAlertsOn", on);
+  if (on && !allowed()) {
+    if (window.GTApp) GTApp.ask();
+    else if ("Notification" in window) await Notification.requestPermission();
+  }
+  if (!on) news.hidden = true;
+  label();
+};
+news.onclick = () => { news.hidden = true; document.querySelector('[data-go="matches"]').click(); };
+window.gtAlerts = docs => {
+  const seen = read("gtSeen");
+  const fresh = seen ? docs.filter(d => !seen.includes(d.id) && !d.data().winner) : [];
+  save("gtSeen", [...new Set([...(seen || []), ...docs.map(d => d.id)])].slice(-500));
+  if (!on || !fresh.length) return;
+  const m = fresh[0].data();
+  const text = fresh.length > 1 ? fresh.length + " new matches added" : `New match: ${m.name} | ${m.mode} | ${m.when}`;
+  news.textContent = text + " (tap to see)"; news.hidden = false;
+  if (!allowed()) return;
+  if (window.GTApp) GTApp.show(text);
+  else navigator.serviceWorker?.ready.then(r => r.showNotification("GT Gaming", { body: text, icon: "icon-192.png", tag: "new-match" }));
+};
+label();
+addEventListener("appinstalled", () => btn.hidden = true);
 </script>
 </body>
 </html>

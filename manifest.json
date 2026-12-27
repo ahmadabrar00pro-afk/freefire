@@ -1,6 +1,6 @@
 {
-  "name": "FF Tournament",
-  "short_name": "FF Tourney",
+  "name": "GT Gaming Tournament",
+  "short_name": "GT Gaming",
   "id": "/freefire/",
   "start_url": "./index.html",
   "scope": "./",
