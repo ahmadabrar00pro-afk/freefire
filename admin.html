@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GT Admin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Rajdhani:wght@500;700&display=swap">
+<style>
+/* layout: totals, new-match form, then one card per match */
+:root{color-scheme:dark;--bg:#0b0c11;--card:#171a22;--fg:#f4f5f8;--dim:#a9afbd;--line:#2d3240;--hot:#ff7a1a;--duo:#35c2ff;--gold:#ffc21a;--bad:#ff6b6b}
+body{background:var(--bg);color:var(--fg);font:500 17px/1.35 Rajdhani,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;margin:0;line-height:1.2}
+h1{font-size:34px;color:var(--gold);font-style:italic}h2{font-size:22px}h3{font-size:22px;overflow-wrap:anywhere}
+.box{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--hot);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
+.box.duo{border-top-color:var(--duo)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:grid;gap:3px;color:var(--dim);font-weight:700;min-width:0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;width:100%;min-width:0;box-sizing:border-box}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}
+button{font:700 17px Rajdhani,system-ui,sans-serif;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+button.main{background:var(--gold);border-color:var(--gold);color:#171000}
+button.bad{color:var(--bad)}
+:focus-visible{outline:2px solid var(--duo);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px}
+.player span{overflow-wrap:anywhere;min-width:0}
+.dim{color:var(--dim)}
+.stat b{display:block;font:400 24px Anton,Impact,sans-serif;color:var(--gold)}
+#status{color:var(--bad);min-height:1.2em}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{min-height:150px;display:grid;align-content:end;text-align:left;border:0;padding:14px;color:#fff;background:linear-gradient(150deg,#ff7a1a,#5a1200)}
+.tile.duo{background:linear-gradient(150deg,#1d9be0,#062a55)}
+.tile b{font:400 36px Anton,Impact,sans-serif}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{border:0;border-radius:0;min-height:56px;color:var(--dim)}
+nav button[aria-current=page],.seg button[aria-pressed=true]{color:var(--gold)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#modes{grid-template-columns:1fr}
+main{padding-bottom:96px!important}
+body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.28;background:url(character1.jpg) left center/50% auto no-repeat,url(character2.jpg) right center/50% auto no-repeat;pointer-events:none}
+html{background:var(--bg)}body{background:transparent}
+.box{background:rgba(23,26,34,.9)}
+.banner{display:grid;grid-template-columns:28% minmax(0,1fr) 28%;align-items:center;text-align:center;border-radius:8px;overflow:hidden;background:radial-gradient(circle,#8a2405,#12070a 75%)}
+.banner img{width:100%;height:130px;object-fit:cover;object-position:top}
+.banner b{display:block;font:italic 400 clamp(28px,10vw,56px)/1.2 Anton,Impact,sans-serif;color:var(--gold);text-shadow:3px 3px 0 #e63900}
+[hidden]{display:none!important}
+body{margin:0}
+#login{min-height:44px}
+#viewer{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:16px;cursor:pointer}
+#viewer img{max-width:100%;max-height:90vh}
+.shot{padding:0;border:0}
+.shot img{display:block;width:72px;height:96px;object-fit:cover;border-radius:6px}
+.tiles{grid-template-columns:1fr}
+.tile{min-height:0;padding:0 0 10px;overflow:hidden;gap:2px}
+.tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:6px}
+.tile b{font-size:28px;padding:0 14px}
+.tile span{padding:0 14px}
+nav button{padding:4px 2px;font-size:15px}
+.match-pic{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.htabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.htabs button{font-size:15px}
+.htabs button.on{background:#ffc21a;color:#171000}
+.h{border:1px solid #2d3240;border-left:7px solid var(--c);border-radius:8px;padding:10px;background:#0f1118;display:grid;gap:4px}
+.h.dep{--c:#2ecc71}.h.wit{--c:#ff7a1a}.h.acc{--c:#1d9be0}
+.h strong{color:var(--c);font-size:19px}
+.htop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
+.h small{color:#a9afbd}
+.badge{font-size:13px;font-weight:700;padding:2px 8px;border-radius:20px;background:#3a4050;color:#fff}
+.badge.approved,.badge.paid{background:#2ecc71;color:#04210f}
+.badge.pending{background:#ffc21a;color:#171000}
+.badge.rejected{background:#e5484d}
+.tiles{gap:20px}
+.tile{--g:#ff7a1a;border:2px solid var(--g);border-radius:12px;box-shadow:0 0 10px var(--g),0 0 24px var(--g)}
+.tile.duo{--g:#1d9be0}
+.tile:nth-child(3){--g:#ffc21a}
+.match-pic{border:2px solid #ffc21a;box-shadow:0 0 12px rgba(255,160,26,.8)}
+</style>
+</head>
+<body>
+<main>
+<h1>GT GAMING TOURNAMENT</h1>
+<div id="status" role="status"></div>
+<div class="box" id="gate"><h2>Admin login</h2><div id="who" class="dim" style="overflow-wrap:anywhere;user-select:text">Loading…</div>
+<button type="button" class="main" id="login" hidden>Sign in with Google</button><button type="button" id="out" hidden>Sign out</button></div>
+<div id="app" style="display:grid;gap:16px" hidden>
+<section id="home" style="display:grid;gap:16px">
+<div class="box grid" id="totals"></div>
+<h2>Game modes</h2>
+<div class="tiles"><button class="tile" data-mode="1v1"><img src="1v1.jpg" alt=""><b>1v1</b><span></span></button><button class="tile duo" data-mode="2v2"><img src="2v2.jpg" alt=""><b>2v2</b><span></span></button><button class="tile" data-mode="Survival"><img src="survival.jpg" alt=""><b>Survival Bermuda</b><span></span></button></div>
+<button type="button" id="out2">Sign out</button>
+</section>
+<section id="matches" style="display:grid;gap:16px" hidden><button type="button" id="all">Show all matches</button><div id="mlist" style="display:grid;gap:16px"></div></section>
+<section id="panel" hidden><div class="box"><h2>Admin panel: players</h2><input id="search" type="search" placeholder="Search name or UID"><div id="plist" style="display:grid;gap:12px"></div></div></section>
+<form class="box" id="create" hidden><h2>New match</h2>
+<label>Match name<input id="name" required maxlength="60"></label>
+<label>Mode<select id="mode"><option>1v1</option><option>2v2</option><option>Survival Bermuda</option></select></label>
+<label>Date and time<input id="when" type="datetime-local" required></label>
+<label>Slots<input id="slots" type="number" value="2" readonly></label>
+<label>Entry fee (coins)<input id="fee" type="number" min="0" required></label>
+<label>Winner prize (coins). 2v2: each winner. Survival: total when full<input id="prize" type="number" min="0" required></label>
+<label>Description (rules, map, timing)<textarea id="desc" rows="4" maxlength="1000"></textarea></label>
+<button class="main">Add match</button></form>
+<section id="wallet" style="display:grid;gap:16px" hidden>
+<div class="box"><h2>Easypaisa number</h2><b style="font-size:28px;color:var(--gold);user-select:all">0370 4240182</b></div>
+<div class="box"><h2>History</h2><button type="button" id="hbtn">Show history</button><div id="hlist" style="display:grid;gap:10px;overflow-wrap:anywhere"></div></div>
+<div class="box"><h2>Deposits waiting</h2><div id="rlist" style="display:grid;gap:14px"></div></div>
+<div class="box"><h2>Withdrawals waiting</h2><div id="wlist" style="display:grid;gap:14px"></div></div>
+</section>
+</div>
+</main>
+<nav hidden><button type="button" data-tab="home">Home</button><button type="button" data-tab="matches">Matches</button><button type="button" data-tab="create">Create</button><button type="button" data-tab="wallet">Wallet</button><button type="button" data-tab="panel">Admin panel</button></nav>
+<script type="module">
+import { firebaseConfig } from "./config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signOut, onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, updateDoc, addDoc, collection, onSnapshot, query, where, getDocs, setDoc, deleteDoc, writeBatch, runTransaction, increment, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app = initializeApp(firebaseConfig, "admin"), auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const say = t => $("status").textContent = t;
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids); return e; };
+const SIZE = { "1v1": 2, "2v2": 4, "Survival Bermuda": 48 };
+const rooms = {}, drafts = {}, picks = {};
+// Survival: places 1 to 10 when 48 players paid 50 each. Fewer coins collected means smaller prizes.
+const TOP = [250, 170, 130, 100, 80, 70, 60, 50, 50, 40];
+const share = (collected, i) => Math.floor(TOP[i] * collected / 2400);
+let stops = [], matches = [], joins = [], mode = "", players = [], bans = new Set();
+const pic = m => ["1v1","2v2","Survival"].find(x => String(m).startsWith(x));
+
+function go(tab) {
+  ["home","matches","create","wallet","panel"].forEach(i => $(i).hidden = i !== tab);
+  document.querySelectorAll("nav button").forEach(b => b.dataset.tab === tab ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
+  scrollTo(0, 0);
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { mode = ""; draw(); go(b.dataset.tab); });
+document.querySelectorAll(".tile").forEach(b => b.onclick = () => { mode = b.dataset.mode; draw(); go("matches"); });
+$("all").onclick = () => { mode = ""; draw(); };
+
+function draw() {
+  const paid = matches.reduce((t, m) => t + m.fee * m.joined, 0);
+  const won = matches.reduce((t, m) => t + (m.winner ? m.paidOut ?? m.prize : 0), 0);
+  $("totals").replaceChildren(...[["Matches", matches.length], ["Entry coins paid", paid], ["Winner coins", won], ["Difference", paid - won]]
+    .map(([n, v]) => h("div", { className: "stat" }, n, h("b", { textContent: v }))));
+  document.querySelectorAll(".tile").forEach(t => t.querySelector("span").textContent = matches.filter(m => m.mode.startsWith(t.dataset.mode) && !m.winner).length + " upcoming");
+  const list = matches.filter(m => !mode || m.mode.startsWith(mode));
+  $("mlist").replaceChildren(...(list.length ? list.map(card) : [h("div", { className: "box", textContent: "No matches yet." })]));
+}
+
+function card(m) {
+  const mine = joins.filter(j => j.matchId === m.id).sort((a, b) => a.slot - b.slot);
+  const box = h("div", { className: "box" }, h("h3", { textContent: m.name }),
+    h("div", { textContent: `${m.mode} · ${m.when}` }),
+    h("div", { textContent: `Entry ${m.fee} · Winner ${m.prize} · ${m.joined}/${m.slots} joined` }),
+    ...mine.map(j => h("div", { className: "player" }, h("span", { textContent: `Slot ${j.slot || "-"}: ${j.ffName} (UID ${j.ffUid})` }),
+      ...(m.winner ? [] : [h("button", { type: "button", className: "bad", textContent: "Kick", onclick: () => askKick(j, m) })]))));
+  if (pic(m.mode)) box.prepend(h("img", { className: "match-pic", src: pic(m.mode).toLowerCase() + ".jpg", alt: m.mode }));
+  const typed = drafts[m.id] || { ...rooms[m.id], desc: m.desc };
+  const rid = h("input", { placeholder: "Room ID", maxLength: 30, value: typed.roomId || "" });
+  const pass = h("input", { placeholder: "Room password", maxLength: 30, value: typed.pass || "" });
+  const about = h("textarea", { placeholder: "Description", rows: 3, maxLength: 1000, value: typed.desc || "" });
+  rid.oninput = pass.oninput = about.oninput = () => drafts[m.id] = { roomId: rid.value, pass: pass.value, desc: about.value };
+  box.append(rid, pass, about, h("button", { type: "button", textContent: "Save room and description", onclick: () =>
+    Promise.all([setDoc(doc(db, "rooms", m.id), { roomId: rid.value.trim(), pass: pass.value.trim() }),
+      updateDoc(doc(db, "matches", m.id), { desc: about.value.trim() })])
+      .then(() => { delete drafts[m.id]; say("Room saved. Joined players can see it."); })
+      .catch(() => say("Could not save. Publish the new Firebase rules.")) }));
+  if (m.winner) box.append(h("b", { textContent: "Winner: " + m.winner }));
+  else if (mine.length) {
+    const chosen = picks[m.id] ||= [];
+    const select = (i, label, options) => {
+      const e = h("select", {}, h("option", { value: "", textContent: "Choose " + label }), ...options.map(([value, textContent]) => h("option", { value, textContent })));
+      e.value = chosen[i] || "";
+      e.onchange = () => chosen[i] = e.value;
+      return e;
+    };
+    const players = mine.map(j => [j.owner, `${j.ffName} (${j.ffUid})`]);
+    if (m.mode.startsWith("Survival")) {
+      const total = m.fee * mine.length;
+      TOP.slice(0, mine.length).forEach((x, i) => box.append(h("label", {}, `Place ${i + 1}: ${share(total, i)} coins`, select(i, "player", players))));
+    } else if (m.mode === "2v2") {
+      box.append(select(0, "winning team", [1, 2].map(t => [String(t), `Team ${t}: ` + mine.filter(j => Math.ceil(j.slot / 2) === t).map(j => j.ffName).join(" + ")])));
+    } else box.append(select(0, "winner", players));
+    box.append(h("button", { type: "button", className: "main", textContent: "Set winner and pay prize", onclick: () => win(m, chosen, mine) }));
+  }
+  box.append(h("button", { type: "button", className: "bad", textContent: "Delete match", onclick: () => remove(m) }));
+  return box;
+}
+
+async function win(m, chosen, list) {
+  const survival = m.mode.startsWith("Survival");
+  if (!survival && list.length < m.slots) return say("Match is not full. Delete it to return the coins.");
+  let winners; // each item: [join, coins]
+  if (survival) {
+    const total = m.fee * list.length;
+    winners = TOP.slice(0, list.length).map((x, i) => [list.find(j => j.owner === chosen[i]), share(total, i)]);
+    if (winners.some(([j]) => !j) || new Set(winners.map(([j]) => j.owner)).size !== winners.length) return say("Choose a different player for every place.");
+  } else {
+    winners = list.filter(j => m.mode === "2v2" ? String(Math.ceil(j.slot / 2)) === chosen[0] : j.owner === chosen[0]).map(j => [j, m.prize]);
+    if (!winners.length) return say("Choose the winner first.");
+  }
+  const text = winners.map(([j, c], i) => (survival ? i + 1 + ". " : "") + j.ffName + ": " + c).join("\n");
+  if (!confirm("Pay these coins?\n" + text)) return;
+  try {
+    await runTransaction(db, async t => {
+      const ref = doc(db, "matches", m.id), snap = await t.get(ref);
+      if (snap.data().winner) throw new Error("done");
+      list.forEach(j => {
+        const i = winners.findIndex(([w]) => w.owner === j.owner);
+        const change = i < 0 ? {} : { coins: increment(winners[i][1]), won: increment(winners[i][1]) };
+        if (i === 0 || (i > 0 && !survival)) change.wins = increment(1);
+        if (!j.counted) change.played = increment(1);
+        if (Object.keys(change).length) t.update(doc(db, "players", j.owner), change);
+      });
+      t.update(ref, { winner: survival ? winners[0][0].ffName : winners.map(([j]) => j.ffName).join(" + "), paidOut: winners.reduce((sum, [, c]) => sum + c, 0) });
+    });
+    say("Winner saved.");
+  } catch (e) { say("Could not save the winner."); }
+}
+
+async function remove(m) {
+  const refund = !m.winner;
+  if (!confirm(refund ? "Delete this match and return entry coins?" : "Delete this finished match?")) return;
+  try {
+    const snap = await getDocs(query(collection(db, "joins"), where("matchId", "==", m.id)));
+    const batch = writeBatch(db);
+    snap.docs.forEach(j => {
+      if (refund) batch.update(doc(db, "players", j.data().owner), { coins: increment(j.data().fee), ...(j.data().counted && { played: increment(-1) }) });
+      batch.delete(j.ref);
+      if (j.data().slot) batch.delete(doc(db, "slots", m.id + "_" + j.data().slot));
+    });
+    batch.delete(doc(db, "matches", m.id));
+    batch.delete(doc(db, "rooms", m.id));
+    await batch.commit();
+    say("Match deleted.");
+  } catch (e) { say("Could not delete the match."); }
+}
+
+const isSurvival = () => $("mode").value.startsWith("Survival");
+const autoPrize = () => { if (isSurvival()) $("prize").value = TOP.reduce((sum, x, i) => sum + share(Number($("fee").value) * 48, i), 0); };
+$("mode").onchange = () => {
+  $("slots").value = SIZE[$("mode").value];
+  $("fee").value = 50;
+  $("prize").value = 80;
+  $("prize").readOnly = isSurvival();
+  autoPrize();
+};
+$("fee").oninput = autoPrize;
+$("mode").onchange();
+$("create").onsubmit = e => {
+  e.preventDefault();
+  addDoc(collection(db, "matches"), { name: $("name").value.trim(), mode: $("mode").value, when: $("when").value.replace("T", " "),
+    slots: SIZE[$("mode").value], desc: $("desc").value.trim(), fee: Number($("fee").value), prize: Number($("prize").value), joined: 0 })
+    .then(() => { $("create").reset(); $("mode").onchange(); say("Match added."); go("matches"); })
+    .catch(() => say("Could not add the match."));
+};
+
+const decide = (ref, status) => runTransaction(db, async t => {
+  const r = (await t.get(ref)).data();
+  if (r.status !== "pending") throw new Error("done");
+  if (status === "approved") t.update(doc(db, "players", r.owner), { coins: increment(r.coins) });
+  t.update(ref, { status });
+}).then(() => say("Receipt " + status + ".")).catch(() => say("Could not update the receipt."));
+
+// Rejecting gives the held coins back.
+const settle = (ref, status) => runTransaction(db, async t => {
+  const w = (await t.get(ref)).data();
+  if (w.status !== "pending") throw new Error("done");
+  const pRef = doc(db, "players", w.owner);
+  if (status === "rejected" && (await t.get(pRef)).exists()) t.update(pRef, { coins: increment(w.coins) });
+  t.update(ref, { status });
+}).then(() => say("Withdraw " + status + ".")).catch(() => say("Could not update the withdraw."));
+
+function watch() {
+  const fail = () => say("Could not load data. Check the rules and reload.");
+  stops.push(onSnapshot(collection(db, "matches"), s => { matches = s.docs.map(d => ({ ...d.data(), id: d.id })); draw(); }, fail));
+  stops.push(onSnapshot(collection(db, "rooms"), s => { s.docs.forEach(d => rooms[d.id] = d.data()); draw(); },
+    () => say("Rooms did not load. Publish the new Firebase rules.")));
+  stops.push(onSnapshot(collection(db, "joins"), s => { joins = s.docs.map(d => d.data()); draw(); }, fail));
+  stops.push(onSnapshot(query(collection(db, "receipts"), where("status", "==", "pending")), s => {
+    $("rlist").replaceChildren(...(s.empty ? [h("div", { textContent: "Nothing waiting." })] : s.docs.map(d => {
+      const r = d.data(), img = h("img", { alt: "Receipt" });
+      img.style.maxWidth = "100%";
+      if (r.image.startsWith("data:image/jpeg;base64,")) img.src = r.image;
+      return h("div", { className: "box" }, h("div", { textContent: `UID ${r.ffUid} wants ${r.coins} coins` }),
+        h("div", { textContent: `Sender: ${r.senderName || "-"} · ${r.senderNumber || "-"}` }), img,
+        h("button", { type: "button", className: "main", textContent: "Approve and add coins", onclick: () => decide(d.ref, "approved") }),
+        h("button", { type: "button", className: "bad", textContent: "Reject", onclick: () => decide(d.ref, "rejected") }));
+    })));
+  }, fail));
+  stops.push(onSnapshot(query(collection(db, "withdraws"), where("status", "==", "pending")), s => {
+    $("wlist").replaceChildren(...(s.empty ? [h("div", { textContent: "Nothing waiting." })] : s.docs.map(d => {
+      const w = d.data();
+      return h("div", { className: "box" }, h("div", { textContent: `UID ${w.ffUid} wants ${w.coins} coins` }),
+        h("div", { textContent: `Receiver: ${w.name} · ${w.number}` }),
+        h("button", { type: "button", className: "main", textContent: "I have paid", onclick: () => confirm("Did you send the money to " + w.number + "?") && settle(d.ref, "paid") }),
+        h("button", { type: "button", className: "bad", textContent: "Reject and return coins", onclick: () => settle(d.ref, "rejected") }));
+    })));
+  }, () => say("Withdrawals did not load. Publish the new Firebase rules.")));
+  stops.push(onSnapshot(collection(db, "players"), snap => { players = snap.docs; drawPlayers(); syncLeaders(); }, fail));
+  stops.push(onSnapshot(collection(db, "bans"), snap => { bans = new Set(snap.docs.map(d => d.id)); drawPlayers(); },
+    () => say("Ban list did not load. Publish the new Firebase rules.")));
+}
+
+const sent = {}; // what was last written
+// Keeps the public leaderboard correct while the admin page is open.
+function syncLeaders() {
+  players.forEach(d => {
+    const p = d.data(), row = { name: p.ffName || "Player", played: p.played || 0, wins: p.wins || 0, won: p.won || 0 };
+    if (sent[d.id] === JSON.stringify(row)) return;
+    sent[d.id] = JSON.stringify(row);
+    setDoc(doc(db, "leaders", d.id), row).catch(() => {});
+  });
+}
+
+function drawPlayers() {
+  const q = $("search").value.trim().toLowerCase();
+  const found = players.filter(d => { const p = d.data(); return `${p.firstName || ""} ${p.lastName || ""} ${p.ffName || ""} ${p.ffUid || ""}`.toLowerCase().includes(q); });
+  $("plist").replaceChildren(...(found.length ? found.map(d => {
+    const p = d.data(), banned = bans.has(d.id), box = k => h("input", { type: "number", min: 0, value: p[k] || 0 });
+    const c = box("coins"), m = box("played"), w = box("wins");
+    const name = `${p.firstName || ""} ${p.lastName || ""} (${p.ffName || ""}, UID ${p.ffUid || ""})`;
+    const amount = h("input", { type: "number", placeholder: "Coins to send" });
+    return h("div", { className: "player" }, h("span", { textContent: (banned ? "BANNED: " : "") + name }),
+      h("div", { className: "grid" }, h("label", {}, "Coins", c), h("label", {}, "Played", m), h("label", {}, "Wins", w)),
+      h("div", { className: "grid" }, amount, h("button", { type: "button", className: "main", textContent: "Transfer coins", onclick: () => transfer(d, name, amount) })),
+      h("button", { type: "button", className: "main", textContent: "Update", onclick: () =>
+        updateDoc(d.ref, { coins: Number(c.value), played: Number(m.value), wins: Number(w.value) }).then(() => say("Player updated.")).catch(() => say("Could not update.")) }),
+      h("button", { type: "button", className: "bad", textContent: banned ? "Unban" : "Ban", onclick: () => ban(d.id, name, banned) }),
+      h("button", { type: "button", className: "bad", textContent: "Delete", onclick: () => removePlayer(d, name) }));
+  }) : [h("div", { textContent: q ? "No player found." : "No players yet." })]));
+}
+$("search").oninput = drawPlayers;
+
+// Adds coins to one player. A minus number takes coins away.
+async function transfer(d, name, input) {
+  const n = Number(input.value);
+  if (!Number.isInteger(n) || !n) return say("Write how many coins.");
+  if (!confirm((n > 0 ? "Send " + n + " coins to " : "Take " + -n + " coins from ") + name + "?")) return;
+  try {
+    await runTransaction(db, async t => {
+      const p = (await t.get(d.ref)).data();
+      if (p.coins + n < 0) throw new Error("low");
+      t.update(d.ref, { coins: increment(n) });
+    });
+    say("Coins transferred.");
+  } catch (e) { say(e.message === "low" ? "Player does not have that many coins." : "Could not transfer."); }
+}
+
+// Take one player out of one unfinished match and give the entry coins back.
+const kick = (owner, matchId) => runTransaction(db, async t => {
+  const jRef = doc(db, "joins", matchId + "_" + owner), mRef = doc(db, "matches", matchId), pRef = doc(db, "players", owner);
+  const j = await t.get(jRef), m = await t.get(mRef), p = await t.get(pRef);
+  if (!j.exists() || !m.exists() || m.data().winner) return;
+  if (p.exists()) t.update(pRef, { coins: increment(j.data().fee), ...(j.data().counted && { played: increment(-1) }) });
+  t.update(mRef, { joined: increment(-1) });
+  t.delete(jRef);
+  if (j.data().slot) t.delete(doc(db, "slots", matchId + "_" + j.data().slot));
+});
+async function kickAll(owner) {
+  const snap = await getDocs(query(collection(db, "joins"), where("owner", "==", owner)));
+  for (const j of snap.docs) await kick(owner, j.data().matchId);
+}
+async function askKick(j, m) {
+  if (!confirm("Kick " + j.ffName + " from " + m.name + "? Entry coins go back.")) return;
+  try { await kick(j.owner, m.id); say("Player kicked."); } catch (e) { say("Could not kick."); }
+}
+async function ban(id, name, banned) {
+  if (!confirm((banned ? "Unban " : "Ban ") + name + "?")) return;
+  try {
+    if (banned) await deleteDoc(doc(db, "bans", id));
+    else { await setDoc(doc(db, "bans", id), { created: Date.now() }); await kickAll(id); }
+    say(banned ? "Player unbanned." : "Player banned.");
+  } catch (e) { say("Could not do it. Publish the new Firebase rules."); }
+}
+async function removePlayer(d, name) {
+  if (!confirm("Delete " + name + "? Coins and record are removed. This cannot be undone.")) return;
+  try {
+    await kickAll(d.id);
+    await deleteDoc(d.ref);
+    await deleteDoc(doc(db, "leaders", d.id)).catch(() => {});
+    say("Player deleted.");
+  } catch (e) { say("Could not delete. Publish the new Firebase rules."); }
+}
+
+$("login").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => $("who").textContent = "Sign-in failed: " + e.code + ". Open this page in Chrome.");
+$("out").onclick = $("out2").onclick = () => signOut(auth);
+
+// Loaded only on tap: receipt pictures are big.
+const hlist = document.getElementById("hlist");
+let hitems = [], hfilter = "all";
+const make = (tag, cls, text = "") => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+const hcard = i => {
+  const card = make("div", "h " + i.type), top = make("div", "htop"), bottom = make("div", "htop");
+  top.append(make("strong", "", i.title));
+  if (i.status) top.append(make("span", "badge " + i.status, i.status.toUpperCase()));
+  bottom.append(make("span", "", "UID " + (i.uid || "-")), make("small", "", i.t ? new Date(i.t).toLocaleString() : "Old account"));
+  card.append(top, make("div", "", i.who), bottom);
+  return card;
+};
+const hdraw = () => {
+  const count = type => hitems.filter(i => type === "all" || i.type === type).length;
+  const tabs = make("div", "htabs");
+  [["all", "All"], ["dep", "Deposits"], ["wit", "Withdraws"], ["acc", "Accounts"]].forEach(([type, name]) => {
+    const t = make("button", type === hfilter ? "on" : "", `${name} (${count(type)})`);
+    t.type = "button"; t.onclick = () => { hfilter = type; hdraw(); };
+    tabs.append(t);
+  });
+  const list = hitems.filter(i => hfilter === "all" || i.type === hfilter);
+  hlist.replaceChildren(tabs, ...(list.length ? list.map(hcard) : [make("div", "", "Nothing here yet.")]));
+};
+document.getElementById("hbtn").onclick = async () => {
+  const btn = document.getElementById("hbtn");
+  btn.disabled = true; hlist.replaceChildren(make("div", "", "Loading…"));
+  try {
+    const latest = name => getDocs(query(collection(db, name), orderBy("created", "desc"), limit(50)));
+    const [r, w, p] = await Promise.all([latest("receipts"), latest("withdraws"), getDocs(collection(db, "players"))]);
+    hitems = [
+      ...r.docs.map(d => d.data()).map(x => ({ type: "dep", t: x.created, title: `⬇ Deposit ${x.coins} coins`, uid: x.ffUid, who: `${x.senderName} · ${x.senderNumber}`, status: x.status })),
+      ...w.docs.map(d => d.data()).map(x => ({ type: "wit", t: x.created, title: `⬆ Withdraw ${x.coins} coins`, uid: x.ffUid, who: `${x.name} · ${x.number}`, status: x.status })),
+      ...p.docs.map(d => d.data()).map(x => ({ type: "acc", t: x.created, title: "★ New account", uid: x.ffUid, who: x.ffName || "No game name" }))
+    ].sort((a, b) => (b.t || 0) - (a.t || 0));
+    hdraw();
+    btn.textContent = "Refresh history";
+  } catch (e) { hlist.replaceChildren(make("div", "", "Could not load: " + (e.code || e.message))); }
+  btn.disabled = false;
+};
+
+onAuthStateChanged(auth, async user => {
+  document.getElementById("hlist").replaceChildren();
+  stops.forEach(f => f()); stops = []; matches = []; joins = [];
+  players = []; bans = new Set();
+  ["mlist","plist","rlist","wlist"].forEach(i => $(i).replaceChildren());
+  $("app").hidden = true; document.querySelector("nav").hidden = true; $("gate").hidden = false; say("");
+  $("login").hidden = !!user; $("out").hidden = !user;
+  if (!user) { $("who").textContent = "Only the admin can open this panel."; return; }
+  $("who").textContent = "Checking access…";
+  try {
+    if (!(await getDoc(doc(db, "admins", user.uid))).exists()) { $("who").textContent = "Not an admin. UID: " + user.uid; return; }
+  } catch (e) { $("who").textContent = "Could not check access: " + e.code; return; }
+  $("gate").hidden = true; $("app").hidden = false; document.querySelector("nav").hidden = false;
+  go("home"); draw(); watch();
+});
+</script>
+</body>
+</html>
