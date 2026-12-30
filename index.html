@@ -50,7 +50,7 @@ main{grid-template-columns:minmax(0,1fr)}
 </head>
 <body>
 <main class="app">
-<header class="top"><div class="brand"><img src="icon-192.png?v=2" alt="GT Gaming logo" style="width:48px;height:48px;flex:none"><div>GT GAMING<small>TOURNAMENT ARENA</small></div></div><div class="topright" id="topright" hidden><div class="coin">◈ <span id="coins">0</span> COINS</div><div class="avatar" id="avatar">G</div></div></header>
+<header class="top"><div class="brand"><img src="icon-192.png?v=2" alt="GT Gaming logo" style="width:48px;height:48px;flex:none"><div>GT GAMING<small>TOURNAMENT ARENA</small></div></div><div class="topright" id="topright" hidden><div class="coin">◈ <span id="coins">0</span> COINS</div><a class="avatar" href="https://wa.me/923073233968" aria-label="Support on WhatsApp" title="Support on WhatsApp" style="width:48px;height:48px;text-decoration:none;color:#fff;background:#1f7a45;line-height:1.1;text-align:center;align-content:center;flex:none"><span style="font-size:18px">🎧</span><span style="font-size:8px">HELP</span></a></div></header>
 <div class="tools">
 <button id="install" type="button" hidden>Install app</button>
 <button id="bell" type="button">🔔 Turn on match alerts</button>
@@ -467,7 +467,6 @@ onAuthStateChanged(auth, async user => {
       }));
       $("coins").textContent = p.coins;
       $("walletCoins").textContent = p.coins + " ◈";
-      $("avatar").textContent = (p.firstName || p.ffName || "G")[0].toUpperCase();
       $("pname").textContent = `${p.firstName || ""} ${p.lastName || ""}`.trim() || p.ffName || "Player";
       $("puid").textContent = `Free Fire UID: ${p.ffUid} · Game name: ${p.ffName || "-"}`;
       $("pid").textContent = "PLAYER ID: " + p.ffUid;
