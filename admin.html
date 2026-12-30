@@ -40,7 +40,7 @@ button.bad{color:#ff9b80}
 <div class="box" id="gate"><h2>Admin login</h2><div id="who" class="dim" style="overflow-wrap:anywhere;user-select:text">Loading…</div>
 <button type="button" class="main" id="login" hidden>Sign in with Google</button><button type="button" id="out" hidden>Sign out</button></div>
 <div id="app" style="display:grid;gap:16px" hidden>
-<section class="stats"><div class="card stat"><span>REGISTERED PLAYERS</span><b id="nPlayers">0</b></div><div class="card stat"><span>ACTIVE MATCHES</span><b id="nMatches">0</b></div><div class="card stat"><span>DEPOSIT REQUESTS</span><b id="nDep">0</b></div><div class="card stat"><span>WITHDRAW REQUESTS</span><b id="nWit">0</b></div></section>
+<section class="stats"><div class="card stat" role="button" tabindex="0" data-open="panel" style="cursor:pointer"><span>REGISTERED PLAYERS ›</span><b id="nPlayers">0</b></div><div class="card stat" role="button" tabindex="0" data-open="matches" style="cursor:pointer"><span>ACTIVE MATCHES ›</span><b id="nMatches">0</b></div><div class="card stat" role="button" tabindex="0" data-open="deposits" style="cursor:pointer"><span>DEPOSIT REQUESTS ›</span><b id="nDep">0</b></div><div class="card stat" role="button" tabindex="0" data-open="withdrawals" style="cursor:pointer"><span>WITHDRAW REQUESTS ›</span><b id="nWit">0</b></div></section>
 <nav class="tabs" hidden><button type="button" data-tab="home">Overview</button><button type="button" data-tab="matches">Matches</button><button type="button" data-tab="create">Create</button><button type="button" data-tab="deposits">Deposits</button><button type="button" data-tab="withdrawals">Withdrawals</button><button type="button" data-tab="panel">Players</button></nav>
 <section id="home" style="display:grid;gap:14px">
 <div class="box"><h2>Admin overview</h2><div class="totals" id="totals"></div></div>
@@ -58,8 +58,8 @@ button.bad{color:#ff9b80}
 <label>Winner prize (coins). 2v2: each winner. Survival: total when full<input id="prize" type="number" min="0" required></label>
 <label>Description (rules, map, timing)<textarea id="desc" rows="4" maxlength="1000"></textarea></label>
 <button class="main">Add match</button></form>
-<section id="deposits" hidden><div class="box"><h2>Deposit requests</h2><div class="muted">Easypaisa: <b style="user-select:all">0370 4240182</b></div><div id="rlist" style="display:grid;gap:14px"></div></div></section>
-<section id="withdrawals" hidden><div class="box"><h2>Withdrawal requests</h2><div id="wlist" style="display:grid;gap:14px"></div></div></section>
+<section id="deposits" hidden><div class="box"><h2>Deposit requests</h2><div class="muted">Easypaisa: <b style="user-select:all">0370 4240182</b></div><div id="rlist" style="display:grid;gap:14px"></div></div><div class="box" style="margin-top:14px"><h2>All deposits</h2><div id="allDep"></div></div></section>
+<section id="withdrawals" hidden><div class="box"><h2>Withdrawal requests</h2><div id="wlist" style="display:grid;gap:14px"></div></div><div class="box" style="margin-top:14px"><h2>All withdrawals</h2><div id="allWit"></div></div></section>
 </div>
 </main>
 
@@ -381,6 +381,27 @@ document.getElementById("hbtn").onclick = async () => {
   } catch (e) { hlist.replaceChildren(make("div", "", "Could not load: " + (e.code || e.message))); }
   btn.disabled = false;
 };
+
+// Newest 50 deposits or withdrawals of every player, loaded when the tab is opened.
+async function past(name, id) {
+  $(id).replaceChildren(h("div", { textContent: "Loading…" }));
+  try {
+    const snap = await getDocs(query(collection(db, name), orderBy("created", "desc"), limit(50)));
+    const rows = snap.docs.map(d => d.data()).map(x => h("div", { className: "h" },
+      h("strong", { textContent: `${x.coins} coins · ${String(x.status).toUpperCase()}` }),
+      h("div", { textContent: name === "receipts" ? `${x.senderName} · ${x.senderNumber}` : `${x.name} · ${x.number}` }),
+      h("small", { textContent: `UID ${x.ffUid} · ${new Date(x.created).toLocaleString()}` })));
+    $(id).replaceChildren(...(rows.length ? rows : [h("div", { textContent: "Nothing yet." })]));
+  } catch (e) { $(id).replaceChildren(h("div", { textContent: "Could not load: " + (e.code || e.message) })); }
+}
+function openTab(tab) {
+  mode = ""; draw(); go(tab);
+  if (tab === "deposits") past("receipts", "allDep");
+  if (tab === "withdrawals") past("withdraws", "allWit");
+  $(tab).scrollIntoView({ behavior: "smooth" });
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => openTab(b.dataset.tab));
+document.querySelectorAll("[data-open]").forEach(c => c.onclick = () => openTab(c.dataset.open));
 
 onAuthStateChanged(auth, async user => {
   document.getElementById("hlist").replaceChildren();
