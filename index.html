@@ -6,86 +6,55 @@
 <title>GT Gaming Tournament</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b0c11">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="icon-192.png?v=2">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Rajdhani:wght@500;700&display=swap">
 <style>
-html{background:#0b0c11;color-scheme:dark}
-body{margin:0;color:#f4f5f8;font:500 18px Rajdhani,system-ui,sans-serif}
-body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.28;background:url(character1.jpg) left center/50% auto no-repeat,url(character2.jpg) right center/50% auto no-repeat;pointer-events:none}
-main{max-width:480px;margin:auto;padding:20px 16px 96px;display:grid;gap:14px}
-h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;margin:0}
-h1{font-size:30px;color:#ffc21a;font-style:italic}
-.box{background:rgba(23,26,34,.9);border:1px solid #2d3240;border-top:4px solid #ff7a1a;border-radius:10px;padding:14px;display:grid;gap:10px}
-input,button{font:inherit;padding:10px;border-radius:6px;border:1px solid #2d3240;background:#0b0c11;color:#f4f5f8;min-width:0}
-button{background:#ffc21a;color:#171000;font-weight:700;border:0;cursor:pointer}
-button:disabled{opacity:.5}
-.grid,.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.stat b{display:block;font:400 26px Anton,Impact,sans-serif;color:#ffc21a}
-.tile{min-height:140px;display:grid;align-content:end;text-align:left;padding:14px;color:#fff;background:linear-gradient(150deg,#ff7a1a,#5a1200)}
-.tile.duo{background:linear-gradient(150deg,#1d9be0,#062a55)}
-.tile b{font:400 34px Anton,Impact,sans-serif}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;overflow-x:auto;scrollbar-width:none;background:#171a22;border-top:1px solid #2d3240}
-nav>button{flex:1 0 auto;padding-inline:14px;white-space:nowrap}
-nav button{background:none;color:#a9afbd;border-radius:0;min-height:58px}
-nav button[aria-current=page]{color:#ffc21a}
-.tiles{grid-template-columns:1fr}
-.tile{min-height:0;padding:0 0 10px;overflow:hidden;gap:2px}
-.tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:6px}
-.tile b{font-size:28px;padding:0 14px}
-.tile span{padding:0 14px}
-.slots{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
-.slots.many{grid-template-columns:repeat(3,minmax(0,1fr))}
-.slots>*{border:1px solid #2d3240;border-radius:6px;padding:8px;font-size:15px;overflow-wrap:anywhere;text-align:center}
-.slots button{background:#0b0c11;color:#f4f5f8}
-.slots button[aria-pressed=true]{background:#ffc21a;color:#171000}
-.match-pic{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;margin:10px 0 6px}
+
+:root{--bg:#080b10;--panel:#111821;--panel2:#17212c;--line:#263340;--muted:#9aa8b5;--text:#f4f7fa;--lime:#c8ff35;--orange:#ff7a18}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#24331b 0,transparent 35%),var(--bg);color:var(--text);font:15px Inter,system-ui,Arial,sans-serif}button,input{font:inherit}button{cursor:pointer;border:0}.app{max-width:1120px;margin:auto;padding:22px 18px 100px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}.brand{display:flex;align-items:center;gap:10px;font-weight:950;letter-spacing:1px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--lime),#77b900);display:grid;place-items:center;color:#10160a;font-weight:1000;font-size:19px;box-shadow:0 0 25px #b9ff3538}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px}.topright{display:flex;align-items:center;gap:10px}.coin{background:#192414;border:1px solid #42552a;border-radius:12px;padding:10px 13px;color:var(--lime);font-weight:800}.avatar{width:38px;height:38px;border-radius:50%;background:#293847;display:grid;place-items:center;font-weight:800}.hero{position:relative;overflow:hidden;border:1px solid #34452a;border-radius:24px;padding:28px;background:linear-gradient(110deg,#182516 0%,#101a19 48%,#131c26 100%);min-height:220px;margin-bottom:18px}.hero:after{content:'⚡';position:absolute;right:7%;top:-40px;font-size:190px;color:#d5ff4b12;transform:rotate(12deg)}.eyebrow{color:var(--lime);font-size:11px;font-weight:900;letter-spacing:2px}.hero h1{font-size:clamp(30px,6vw,54px);line-height:1;margin:12px 0 10px;max-width:600px;text-transform:uppercase;font-weight:1000}.hero p{color:#b8c3c9;margin:0 0 20px;max-width:470px}.btn{background:var(--lime);color:#101608;font-weight:950;padding:12px 17px;border-radius:11px}.btn.secondary{background:#202c36;color:#f5f8fb;border:1px solid #344653}.btn.orange{background:var(--orange);color:#1b1008}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 25px}.stat,.card{background:linear-gradient(145deg,var(--panel),#0e151d);border:1px solid var(--line);border-radius:16px;padding:16px}.stat span{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:25px;margin-top:5px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:24px 0 13px}.sectionhead h2{margin:0;font-size:20px}.sectionhead span{color:var(--lime);font-size:12px;font-weight:800}.filters{display:flex;gap:8px;overflow:auto;margin-bottom:12px}.filter{white-space:nowrap;background:#131c25;color:#aebbc5;border:1px solid #283744;padding:8px 13px;border-radius:30px}.filter.active{background:#26351a;color:var(--lime);border-color:#526c2b}.matches{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.match{padding:0;overflow:hidden}.matchtop{padding:17px;background:linear-gradient(115deg,#24371d,#17222b);display:flex;justify-content:space-between;align-items:flex-start}.mode{font-size:11px;color:var(--lime);font-weight:900;letter-spacing:1px}.match h3{margin:7px 0 0;font-size:20px}.live{background:#ff7a1830;color:#ffad73;border:1px solid #8a4c24;padding:5px 8px;border-radius:8px;font-size:10px;font-weight:900}.matchbody{padding:15px}.details{display:grid;grid-template-columns:1fr 1fr;gap:12px;color:var(--muted);font-size:12px}.details b{display:block;color:#f3f6f8;font-size:14px;margin-top:3px}.matchfoot{display:flex;align-items:center;justify-content:space-between;margin-top:16px}.entry{color:var(--lime);font-weight:900}.walletrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}.walletrow p{margin:5px 0;color:var(--muted);font-size:12px}.activity{display:grid;gap:10px}.activity div{display:flex;justify-content:space-between;border-bottom:1px solid #23303a;padding:10px 0}.activity small{color:var(--muted)}.bottom{position:fixed;bottom:0;left:0;right:0;background:#0c1219ed;backdrop-filter:blur(14px);border-top:1px solid #283642;display:flex;justify-content:center;gap:min(8vw,75px);padding:12px}.nav{background:none;color:#82909c;display:grid;gap:4px;justify-items:center;font-size:10px}.nav b{font-size:19px}.nav.active{color:var(--lime)}.modalbg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modalbg.show{display:flex}.modal{width:min(440px,100%);background:#121b24;border:1px solid #3b4d5b;border-radius:20px;padding:20px;box-shadow:0 20px 80px #0009}.modal h2{margin:0 0 8px}.modal p{color:var(--muted);font-size:13px}.field{display:grid;gap:6px;margin:13px 0;color:#aab7c1;font-size:12px}.field input,.field select{background:#091018;border:1px solid #30414d;border-radius:9px;padding:12px;color:white;width:100%}.actions{display:flex;gap:9px;margin-top:16px}.actions button{flex:1}.close{float:right;background:#25323c;color:white;border-radius:8px;padding:6px 10px}.notice{color:var(--lime);font-size:12px;min-height:16px;margin-top:10px}@media(max-width:650px){.app{padding:15px 13px 90px}.hero{padding:23px 19px}.matches{grid-template-columns:1fr}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:20px}.top{margin-bottom:15px}}
+
 [hidden]{display:none!important}
-/* Glowing gaming style: blue outline, gold when typing */
-.box{border:2px solid transparent;border-radius:4px;background:linear-gradient(rgba(19,22,31,.95),rgba(19,22,31,.95)) padding-box,linear-gradient(135deg,#ff7a1a,#ffc21a 30%,#2d3240 50%,#1d9be0) border-box;box-shadow:0 0 18px rgba(255,122,26,.22)}
-.box>strong{font:400 22px Anton,Impact,sans-serif;letter-spacing:.5px;border-left:5px solid #ff7a1a;padding-left:10px;transform:skewX(-6deg)}
-input{border:2px solid #1d9be0;border-left-width:7px;border-radius:3px 14px 3px 14px;padding:12px;box-shadow:0 0 8px rgba(29,155,224,.35),inset 0 0 10px rgba(29,155,224,.12)}
-input::placeholder{color:#9aa6bd}
-input:focus{outline:none;border-color:#ffc21a;box-shadow:0 0 0 3px rgba(255,194,26,.25),0 0 16px rgba(255,122,26,.75)}
-button:not(nav button,.tile,[aria-pressed]){background:linear-gradient(100deg,#ff7a1a,#ffc21a);border-radius:3px 14px 3px 14px;box-shadow:0 0 12px rgba(255,160,26,.45)}
-button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.htabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.htabs button{font-size:14px;padding:10px 2px;background:#0b0c11;color:#f4f5f8;border:1px solid #2d3240}
-.htabs button[aria-pressed=true]{background:#ffc21a;color:#171000}
-.h{border:1px solid #2d3240;border-left:7px solid var(--c);border-radius:8px;padding:10px;background:#0f1118;display:grid;gap:4px}
-.h.dep{--c:#2ecc71}.h.wit{--c:#ff7a1a}.h.acc{--c:#1d9be0}
-.h strong{color:var(--c);font-size:19px}
-.htop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
-.h small{color:#a9afbd}
-.badge{font-size:13px;font-weight:700;padding:2px 8px;border-radius:20px;background:#3a4050;color:#fff}
-.badge.approved,.badge.paid{background:#2ecc71;color:#04210f}
-.badge.pending{background:#ffc21a;color:#171000}
-.badge.rejected{background:#e5484d}
-[hidden]{display:none!important}
-.tiles{gap:20px}
-.tile{--g:#ff7a1a;border:2px solid var(--g);border-radius:12px;box-shadow:0 0 10px var(--g),0 0 24px var(--g)}
-.tile.duo{--g:#1d9be0}
-.tile:nth-child(3){--g:#ffc21a}
-.match-pic{border:2px solid #ffc21a;box-shadow:0 0 12px rgba(255,160,26,.8)}
-.lbtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.lbtabs button{padding:12px 4px;border:2px solid #1d9be0;border-radius:12px;background:#10131c;color:#f4f5f8;box-shadow:0 0 10px rgba(29,155,224,.6)}
-.lbtabs button[aria-pressed=true]{border-color:#ffc21a;background:linear-gradient(120deg,#ff7a1a,#ffc21a);color:#171000;box-shadow:0 0 12px #ffc21a,0 0 26px rgba(255,122,26,.8)}
-#leaders{display:grid;gap:12px}
-.lb{--g:#1d9be0;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 10px;border:2px solid var(--g);border-radius:14px;background:linear-gradient(120deg,#171b27,#0d0f16);box-shadow:0 0 9px var(--g)}
-.lb.r1{--g:#ffc21a;box-shadow:0 0 14px var(--g),0 0 30px var(--g)}
-.lb.r2{--g:#cfd8e6;box-shadow:0 0 12px var(--g),0 0 22px var(--g)}
-.lb.r3{--g:#ff8a3d;box-shadow:0 0 12px var(--g),0 0 22px var(--g)}
-.lb .rank{font:400 26px Anton,Impact,sans-serif;text-align:center;color:var(--g)}
-.lb .who{font-weight:700;overflow-wrap:anywhere}
-.lb .who small{display:block;color:#a9afbd;font-weight:500}
-.lb .score{font:400 28px Anton,Impact,sans-serif;color:#ffc21a;text-shadow:0 0 10px rgba(255,194,26,.8);text-align:right}
+html{background:var(--bg);color-scheme:dark}
+h2{font-size:20px;margin:0}
+.box{background:linear-gradient(145deg,var(--panel),#0e151d);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px;min-width:0}
+input{background:#091018;border:1px solid #30414d;border-radius:9px;padding:12px;color:#fff;width:100%;min-width:0}
+button{background:var(--lime);color:#101608;font-weight:900;padding:12px 17px;border-radius:11px}
+button:disabled{opacity:.45}
+button.filter,button.nav{font-weight:500}
+.filter{background:#131c25;color:#aebbc5;padding:8px 13px;border-radius:30px}
+.filter.active{background:#26351a;color:var(--lime)}
+.nav{background:none;color:#82909c;padding:0}
+.nav[aria-current=page]{color:var(--lime)}
+.btn.secondary{background:#202c36;color:#f5f8fb}.btn.orange{background:var(--orange)}
+#msg{color:var(--lime);min-height:18px;font-size:13px;text-align:center;margin:8px 0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tools button{flex:1;background:#131c25;color:#aebbc5;border:1px solid #283744;font-size:12px;padding:9px}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.slots.many{grid-template-columns:repeat(3,minmax(0,1fr))}
+.slots>*{border:1px solid #30414d;border-radius:9px;padding:8px;font-size:12px;overflow-wrap:anywhere;text-align:center}
+.slots button{background:#091018;color:#f4f7fa}.slots button[aria-pressed=true]{background:var(--lime);color:#101608}
+.modal{max-height:85vh;overflow:auto}
+.htabs,.lbtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.htabs button,.lbtabs button{background:#131c25;color:#aebbc5;border:1px solid #283744;padding:9px 4px;font-size:13px}
+.htabs button[aria-pressed=true],.lbtabs button[aria-pressed=true]{background:#26351a;color:var(--lime);border-color:#526c2b}
+.h{border-bottom:1px solid #23303a;padding:10px 0;display:grid;gap:4px}.htop{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.h small,.lb small{color:var(--muted);display:block}.badge{font-size:11px;font-weight:900;color:var(--lime)}
+.lb{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid #23303a;padding:10px 0}
+.lb .score{font-size:22px;font-weight:900;color:var(--lime)}
+.activity .row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #23303a;padding:10px 0}.activity small{color:var(--muted)}
+.authbrand{justify-content:center;margin-bottom:6px}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;border-radius:12px;background:#091018}
+.switch button{background:none;color:var(--muted)}.switch button.active{background:#26351a;color:var(--lime)}
+.bottom{gap:min(6vw,60px)}
+#app{grid-template-columns:minmax(0,1fr)}#app>*,#app section{min-width:0}
+main{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
-<main>
-<h1>GT GAMING TOURNAMENT</h1>
+<main class="app">
+<header class="top"><div class="brand"><img src="icon-192.png?v=2" alt="GT Gaming logo" style="width:48px;height:48px;flex:none"><div>GT GAMING<small>TOURNAMENT ARENA</small></div></div><div class="topright" id="topright" hidden><div class="coin">◈ <span id="coins">0</span> COINS</div><div class="avatar" id="avatar">G</div></div></header>
+<div class="tools">
 <button id="install" type="button" hidden>Install app</button>
 <button id="bell" type="button">🔔 Turn on match alerts</button>
+</div>
 <div id="news" class="box" role="alert" hidden></div>
 <div id="msg" role="status"></div>
 <form id="newPassForm" class="box" hidden>
@@ -100,6 +69,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <button id="askNo" type="button">Later</button>
 </div>
 <div id="signin" style="display:grid;gap:14px">
+<div class="switch"><button type="button" id="tabLogin" class="active">LOGIN</button><button type="button" id="tabSign">CREATE ACCOUNT</button></div>
 <form id="loginForm" class="box">
   <strong>Log in</strong>
   <input id="lUid" inputmode="numeric" placeholder="Free Fire UID" pattern="[0-9]{6,15}" autocomplete="username" required>
@@ -107,7 +77,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <button>Log in</button>
   <button id="forgot" type="button">Forgot password? Use Gmail</button>
 </form>
-<form id="signupForm" class="box">
+<form id="signupForm" class="box" hidden>
   <strong>Make a new account</strong>
   <input id="sFirst" placeholder="First name" maxlength="30" required>
   <input id="sLast" placeholder="Last name" maxlength="30" required>
@@ -120,14 +90,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </div>
 
 <div id="app" hidden style="display:grid;gap:14px">
-<section data-tab="home" style="display:grid;gap:14px">
-  <div class="box grid" id="totals"></div>
-  <h2>Game modes</h2>
-  <div class="tiles">
-    <button class="tile" data-mode="1v1"><img src="1v1.jpg" alt=""><b>1v1</b><span></span></button>
-    <button class="tile duo" data-mode="2v2"><img src="2v2.jpg" alt=""><b>2v2</b><span></span></button>
-    <button class="tile" data-mode="Survival"><img src="survival.jpg" alt=""><b>Survival Bermuda</b><span></span></button>
-  </div>
+<section data-tab="home">
+  <section class="hero"><div class="eyebrow">YOUR NEXT BOOYAH STARTS HERE</div><h1>ENTER THE<br> BATTLE ARENA.</h1><p>Compete with the best. Win matches. Earn rewards. Your squad's next victory is waiting.</p><button class="btn" type="button" data-open="matches">EXPLORE MATCHES ↗</button></section>
+  <div class="stats" id="totals"></div>
+  <div class="sectionhead"><h2>Featured tournaments</h2><span data-open="matches">VIEW ALL →</span></div>
+  <div class="filters"><button class="filter active" data-mode="">All matches</button><button class="filter" data-mode="1v1">1v1 Solo</button><button class="filter" data-mode="2v2">2v2 Duo</button><button class="filter" data-mode="Survival">Survival</button></div>
+  <div class="matches" id="featured"></div>
+  <div class="sectionhead"><h2>My wallet</h2><span>EASYPAISA</span></div>
+  <section class="card walletrow"><div><div style="color:var(--muted);font-size:12px">CURRENT BALANCE</div><strong style="font-size:27px;color:var(--lime)" id="walletCoins">0 ◈</strong><p>Manage your tournament coins</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn orange" type="button" id="goDep">＋ Deposit</button><button class="btn secondary" type="button" id="goWit">↗ Withdraw</button></div></section>
+  <div class="sectionhead"><h2>Player profile</h2><span id="pid"></span></div>
+  <section class="card walletrow"><div><b id="pname"></b><p id="puid"></p></div><button class="btn secondary" type="button" data-open="profile">Edit profile</button></section>
+  <div class="sectionhead"><h2>Recent activity</h2><span>LAST UPDATES</span></div>
+  <section class="card activity" id="recent"></section>
 </section>
 
 <section data-tab="profile" class="box" hidden>
@@ -145,7 +119,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 <section data-tab="matches" style="display:grid;gap:14px" hidden>
   <button id="all">Show all matches</button>
-  <div class="box"><strong>Matches</strong><div id="matches"></div></div>
+  <h2>Matches</h2><div class="matches" id="matches"></div>
 </section>
 <section data-tab="room" style="display:grid;gap:14px" hidden>
   <button id="back">Back to matches</button>
@@ -183,16 +157,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   </div>
   <div class="box"><strong>My history</strong><div id="hlist" style="display:grid;gap:10px;overflow-wrap:anywhere"></div></div>
 </section>
-<nav>
-  <button data-go="home" aria-current="page">Home</button>
-  <button data-go="matches">Matches</button>
-  <button data-go="wallet">Wallet</button>
-  <button data-go="top">Top</button>
-  <button data-go="profile">Profile</button>
-</nav>
+<nav class="bottom"><button type="button" class="nav" data-go="home" aria-current="page"><b>⌂</b>Home</button><button type="button" class="nav" data-go="matches"><b>⚔</b>Matches</button><button type="button" class="nav" data-go="wallet"><b>◈</b>Wallet</button><button type="button" class="nav" data-go="top"><b>🏆</b>Top</button><button type="button" class="nav" data-go="profile"><b>♙</b>Profile</button></nav>
 </div>
 
 </main>
+<div class="modalbg" id="modalbg"><div class="modal"><button type="button" class="close" id="closeModal">✕</button><div id="modalContent"></div></div></div>
 
 <script type="module">
 import { firebaseConfig } from "./config.js";
@@ -218,7 +187,13 @@ function show(tab) {
   scrollTo(0, 0);
 }
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { mode = ""; redraw(); show(b.dataset.go); });
-document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { mode = b.dataset.mode; redraw(); show("matches"); });
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("active", x === b)); redraw(); });
+document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { mode = ""; redraw(); show(b.dataset.open); });
+$("goDep").onclick = () => { wallet(false); show("wallet"); };
+$("goWit").onclick = () => { wallet(true); show("wallet"); };
+const authTab = sign => { $("loginForm").hidden = sign; $("signupForm").hidden = !sign; $("tabLogin").classList.toggle("active", !sign); $("tabSign").classList.toggle("active", sign); };
+$("tabLogin").onclick = () => authTab(false);
+$("tabSign").onclick = () => authTab(true);
 document.getElementById("all").onclick = () => { mode = ""; redraw(); };
 const pic = m => ["1v1","2v2","Survival"].find(x => String(m).startsWith(x));
 document.getElementById("back").onclick = () => show("matches");
@@ -315,6 +290,11 @@ const hdraw = () => {
     tabs.append(t);
   });
   const list = items.filter(match(hfilter));
+  $("recent").replaceChildren(...items.slice(0, 3).map(i => {
+    const row = make("div", "row");
+    row.append(make("span", "", i.title), make("small", "", i.status || ""));
+    return row;
+  }));
   $("hlist").replaceChildren(tabs, ...(list.length ? list.map(hcard) : [make("div", "", "Nothing here yet.")]));
 };
 
@@ -407,6 +387,7 @@ $("newPassForm").onsubmit = async e => {
 onAuthStateChanged(auth, async user => {
   stops.forEach(stop => stop()); stops = [];
   $("signin").hidden = !!user;
+  $("topright").hidden = !user; $("modalbg").classList.remove("show"); $("featured").replaceChildren(); $("recent").replaceChildren();
   $("app").hidden = !user;
   mode = ""; asking = null; show("home"); $("totals").replaceChildren();
   $("matches").replaceChildren(); mydep = []; mywit = []; myacc = []; hfilter = "all"; $("hlist").replaceChildren(); $("receiptForm").reset();
@@ -480,10 +461,16 @@ onAuthStateChanged(auth, async user => {
       if (!p) return;
       $("hello").textContent = "Welcome, " + (p.firstName || p.ffUid);
       $("stats").textContent = `Coins: ${p.coins} | Matches: ${p.played} | Wins: ${p.wins}`;
-      $("totals").replaceChildren(...[["My coins", p.coins], ["Matches played", p.played], ["Wins", p.wins]].map(([name, value]) => {
-        const d = line(name), b = document.createElement("b");
-        d.className = "stat"; b.textContent = value; d.append(b); return d;
+      $("totals").replaceChildren(...[["AVAILABLE COINS", p.coins + " ◈"], ["MATCHES PLAYED", p.played], ["VICTORIES", p.wins + " 🏆"]].map(([name, value]) => {
+        const d = document.createElement("div"); d.className = "stat";
+        d.append(Object.assign(document.createElement("span"), { textContent: name }), Object.assign(document.createElement("strong"), { textContent: value })); return d;
       }));
+      $("coins").textContent = p.coins;
+      $("walletCoins").textContent = p.coins + " ◈";
+      $("avatar").textContent = (p.firstName || p.ffName || "G")[0].toUpperCase();
+      $("pname").textContent = `${p.firstName || ""} ${p.lastName || ""}`.trim() || p.ffName || "Player";
+      $("puid").textContent = `Free Fire UID: ${p.ffUid} · Game name: ${p.ffName || "-"}`;
+      $("pid").textContent = "PLAYER ID: " + p.ffUid;
       $("firstName").value = p.firstName;
       $("lastName").value = p.lastName;
       $("ffName").value = p.ffName;
@@ -537,45 +524,58 @@ onAuthStateChanged(auth, async user => {
     };
     const draw = () => {
       drawRoom();
-      document.querySelectorAll("[data-mode]").forEach(t => t.querySelector("span").textContent = matches.filter(d => isMode(d, t.dataset.mode)).length + " matches");
       const list = matches.filter(d => !mode || isMode(d, mode));
-      $("matches").replaceChildren(...(list.length ? list.map(d => {
-      const m = d.data(), row = line(`${m.name} | ${m.mode} | ${m.when} | Entry ${m.fee} coins | ${m.mode.startsWith("Survival") ? "Top 10 get prizes" : m.mode === "2v2" ? `Each winner ${m.prize} coins` : `Winner ${m.prize} coins`} | ${m.joined}/${m.slots} joined `);
-      const btn = document.createElement("button");
-      const mine = joined.has(d.id), full = m.joined >= m.slots;
-      btn.textContent = m.winner ? "Finished" : mine ? "Joined" : full ? "Full" : "Join";
-      btn.disabled = !!m.winner || mine || full;
-      btn.onclick = () => {
-        if (coins < m.fee) return say("Not enough coins.");
-        asking = { id: d.id, name: $("ffName").value, slot: 0 }; draw();
-      };
-      row.append(btn);
-      if (pic(m.mode)) row.prepend(Object.assign(document.createElement("img"), { className: "match-pic", src: pic(m.mode).toLowerCase() + ".jpg", alt: m.mode }));
-      if (mine) {
-        row.append(Object.assign(document.createElement("button"), { textContent: "Info", onclick: () => info(d.id) }));
-      }
-      if (asking && asking.id === d.id && !mine && !full && !m.winner) {
-        btn.hidden = true;
-        const form = document.createElement("form");
-        form.style.cssText = "display:grid;gap:8px;margin:8px 0";
-        const name = Object.assign(document.createElement("input"), { placeholder: "Game name", required: true, maxLength: 40, value: asking.name });
-        const uid = Object.assign(document.createElement("input"), { value: user.email.split("@")[0], readOnly: true });
-        name.oninput = () => asking.name = name.value;
-        const ok = Object.assign(document.createElement("button"), { textContent: "Confirm join" });
-        form.append(line("Choose your slot:"), grid(d.id, m, true), name, uid, ok);
-        form.onsubmit = e => {
-          e.preventDefault();
-          if (!name.value.trim()) return say("Write your game name.");
-          if (!asking.slot) return say("Choose a slot.");
-          const slot = asking.slot;
-          ok.disabled = true; asking = null;
-          join(d.id, user, name.value.trim(), slot).then(ok => ok ? info(d.id) : draw());
+      const el = (tag, cls, text = "") => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+      const card = d => {
+        const m = d.data(), mine = joined.has(d.id), full = m.joined >= m.slots;
+        const box = el("article", "card match"), top = el("div", "matchtop"), name = el("div", "");
+        name.append(el("div", "mode", String(m.mode).toUpperCase() + " MODE"), el("h3", "", m.name));
+        top.append(name, el("span", "live", m.winner ? "FINISHED" : full ? "FULL" : "● OPEN"));
+        const body = el("div", "matchbody"), details = el("div", "details"), foot = el("div", "matchfoot");
+        const prize = m.mode.startsWith("Survival") ? "Top 10" : m.mode === "2v2" ? `${m.prize} each` : `${m.prize} coins`;
+        [["MODE", m.mode], ["START TIME", m.when], ["PRIZE", prize], ["PLAYERS", `${m.joined} / ${m.slots}`]].forEach(([k, v]) => {
+          const cell = el("div", "", k); cell.append(el("b", "", v)); details.append(cell);
+        });
+        const btn = el("button", "btn", m.winner ? "FINISHED" : mine ? "ROOM INFO" : full ? "FULL" : "JOIN MATCH");
+        btn.type = "button";
+        btn.disabled = !mine && (!!m.winner || full);
+        btn.onclick = () => {
+          if (mine) return info(d.id);
+          if (coins < m.fee) return say("Not enough coins.");
+          asking = { id: d.id, name: $("ffName").value, slot: 0 }; draw();
         };
-        row.append(form);
-      }
-      return row;
-    }) : [line("No matches yet.")]));
+        foot.append(el("span", "entry", `ENTRY: ${m.fee} ◈`), btn);
+        body.append(details, foot); box.append(top, body);
+        return box;
+      };
+      for (const id of ["featured", "matches"]) $(id).replaceChildren(...(list.length ? list.map(card) : [el("div", "card", "No matches yet.")]));
+      drawPopup();
     };
+    const drawPopup = () => {
+      const d = asking && matches.find(x => x.id === asking.id);
+      const m = d && d.data();
+      if (!d || joined.has(d.id) || m.winner || m.joined >= m.slots) { $("modalbg").classList.remove("show"); return; }
+      const form = document.createElement("form");
+      form.style.cssText = "display:grid;gap:10px";
+      const name = Object.assign(document.createElement("input"), { placeholder: "Game name", required: true, maxLength: 40, value: asking.name });
+      const uid = Object.assign(document.createElement("input"), { value: user.email.split("@")[0], readOnly: true });
+      name.oninput = () => asking.name = name.value;
+      const ok = Object.assign(document.createElement("button"), { textContent: "Confirm join" });
+      const note = line(""); note.style.color = "var(--orange)";
+      form.append(Object.assign(document.createElement("h2"), { textContent: "Join " + m.name }), line(`Entry fee: ${m.fee} coins · Your balance: ${coins}`),
+        line("Choose your slot:"), grid(d.id, m, true), name, uid, note, ok);
+      form.onsubmit = e => {
+        e.preventDefault();
+        if (!name.value.trim()) return note.textContent = "Write your game name.";
+        if (!asking.slot) return note.textContent = "Choose a slot.";
+        const slot = asking.slot;
+        ok.disabled = true; asking = null; $("modalbg").classList.remove("show");
+        join(d.id, user, name.value.trim(), slot).then(ok => ok ? info(d.id) : draw());
+      };
+      $("modalContent").replaceChildren(form);
+      $("modalbg").classList.add("show");
+    };
+    $("closeModal").onclick = () => { asking = null; draw(); };
     redraw = draw;
     stops.push(onSnapshot(collection(db, "slots"), snap => { slots = snap.docs.map(d => d.data()); draw(); }, () => say("Publish the new Firebase rules.")));
     stops.push(onSnapshot(collection(db, "matches"), snap => { matches = snap.docs; draw(); window.gtAlerts(snap.docs); }));
