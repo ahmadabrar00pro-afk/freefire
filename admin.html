@@ -73,7 +73,7 @@ const $ = id => document.getElementById(id);
 const say = t => $("status").textContent = t;
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids); return e; };
 const SIZE = { "1v1": 2, "2v2": 4, "Survival Bermuda": 48 };
-const rooms = {}, drafts = {}, picks = {};
+const rooms = {}, drafts = {}, picks = {}, edits = {};
 // Survival: places 1 to 10 when 48 players paid 50 each. Fewer coins collected means smaller prizes.
 const TOP = [250, 170, 130, 100, 80, 70, 60, 50, 50, 40];
 const share = (collected, i) => Math.floor(TOP[i] * collected / 2400);
@@ -269,22 +269,36 @@ function syncLeaders() {
 }
 
 function drawPlayers() {
+  const focused = document.activeElement?.dataset.key;
   $("nPlayers").textContent = players.length;
   const q = $("search").value.trim().toLowerCase();
   const found = players.filter(d => { const p = d.data(); return `${p.firstName || ""} ${p.lastName || ""} ${p.ffName || ""} ${p.ffUid || ""}`.toLowerCase().includes(q); });
   $("plist").replaceChildren(...(found.length ? found.map(d => {
-    const p = d.data(), banned = bans.has(d.id), box = k => h("input", { type: "number", min: 0, value: p[k] || 0 });
+    const p = d.data(), banned = bans.has(d.id), typed = edits[d.id] ||= {};
+    const field = (k, props) => {
+      const e = h("input", { type: "number", ...props });
+      e.dataset.key = d.id + k;
+      e.value = typed[k] ?? props.value ?? "";
+      e.oninput = () => typed[k] = e.value;
+      return e;
+    };
+    const box = k => field(k, { min: 0, value: p[k] || 0 });
     const c = box("coins"), m = box("played"), w = box("wins");
     const name = `${p.firstName || ""} ${p.lastName || ""} (${p.ffName || ""}, UID ${p.ffUid || ""})`;
-    const amount = h("input", { type: "number", placeholder: "Coins to send" });
+    const amount = field("amount", { placeholder: "Coins to send" });
     return h("div", { className: "player" }, h("span", { textContent: (banned ? "BANNED: " : "") + name }),
       h("div", { className: "grid" }, h("label", {}, "Coins", c), h("label", {}, "Played", m), h("label", {}, "Wins", w)),
       h("div", { className: "grid" }, amount, h("button", { type: "button", className: "main", textContent: "Transfer coins", onclick: () => transfer(d, name, amount) })),
-      h("button", { type: "button", className: "main", textContent: "Update", onclick: () =>
-        updateDoc(d.ref, { coins: Number(c.value), played: Number(m.value), wins: Number(w.value) }).then(() => say("Player updated.")).catch(() => say("Could not update.")) }),
+      h("button", { type: "button", className: "main", textContent: "Update", onclick: () => {
+        const change = {};
+        for (const k of ["coins", "played", "wins"]) if (k in typed) change[k] = Number(typed[k]);
+        if (!Object.keys(change).length) return say("Nothing changed.");
+        updateDoc(d.ref, change).then(() => { for (const k in change) delete typed[k]; say("Player updated."); drawPlayers(); }).catch(() => say("Could not update."));
+      } }),
       h("button", { type: "button", className: "bad", textContent: banned ? "Unban" : "Ban", onclick: () => ban(d.id, name, banned) }),
       h("button", { type: "button", className: "bad", textContent: "Delete", onclick: () => removePlayer(d, name) }));
   }) : [h("div", { textContent: q ? "No player found." : "No players yet." })]));
+  if (focused) [...$("plist").querySelectorAll("input")].find(e => e.dataset.key === focused)?.focus();
 }
 $("search").oninput = drawPlayers;
 
@@ -299,6 +313,7 @@ async function transfer(d, name, input) {
       if (p.coins + n < 0) throw new Error("low");
       t.update(d.ref, { coins: increment(n) });
     });
+    delete edits[d.id]?.amount; input.value = ""; drawPlayers();
     say("Coins transferred.");
   } catch (e) { say(e.message === "low" ? "Player does not have that many coins." : "Could not transfer."); }
 }

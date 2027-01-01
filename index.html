@@ -181,11 +181,20 @@ const say = t => $("msg").textContent = t;
 let stops = [];
 let asking = null; // the match being joined, and what has been typed
 let mode = "", redraw = () => {};
-function show(tab) {
+let current = "home";
+function show(tab, push = true) {
+  if (push && tab !== current) history.pushState({ tab }, "");
+  current = tab;
   document.querySelectorAll("[data-tab]").forEach(s => s.hidden = s.dataset.tab !== tab);
   document.querySelectorAll("[data-go]").forEach(b => b.dataset.go === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   scrollTo(0, 0);
 }
+history.replaceState({ tab: "home" }, "");
+addEventListener("popstate", e => {
+  if ($("app").hidden) return;
+  $("closeModal").click();
+  show(e.state?.tab || "home", false);
+});
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { mode = ""; redraw(); show(b.dataset.go); });
 document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("active", x === b)); redraw(); });
 document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { mode = ""; redraw(); show(b.dataset.open); });
@@ -398,7 +407,7 @@ onAuthStateChanged(auth, async user => {
   $("signin").hidden = !!user;
   $("topright").hidden = !user; $("modalbg").classList.remove("show"); $("featured").replaceChildren(); $("recent").replaceChildren();
   $("app").hidden = !user;
-  mode = ""; asking = null; show("home"); $("totals").replaceChildren();
+  mode = ""; asking = null; show("home", false); history.replaceState({ tab: "home" }, ""); $("totals").replaceChildren();
   $("matches").replaceChildren(); mydep = []; mywit = []; myacc = []; hfilter = "all"; $("hlist").replaceChildren(); $("receiptForm").reset();
   $("leaders").replaceChildren(); $("total").textContent = ""; $("roomPage").replaceChildren(); $("withdrawForm").reset(); wallet(false);
   $("profile").reset();
@@ -563,14 +572,23 @@ onAuthStateChanged(auth, async user => {
       const d = asking && matches.find(x => x.id === asking.id);
       const m = d && d.data();
       if (!d || joined.has(d.id) || m.winner || m.joined >= m.slots) { $("modalbg").classList.remove("show"); return; }
+      const info = `Entry fee: ${m.fee} coins · Your balance: ${coins}`;
+      const old = $("modalContent").firstElementChild;
+      if ($("modalbg").classList.contains("show") && old?.dataset.match === d.id) {
+        old.querySelector(".fee").textContent = info;
+        old.querySelector(".slots").replaceWith(grid(d.id, m, true));
+        return;
+      }
       const form = document.createElement("form");
+      form.dataset.match = d.id;
+      const feeLine = line(info); feeLine.className = "fee";
       form.style.cssText = "display:grid;gap:10px";
       const name = Object.assign(document.createElement("input"), { placeholder: "Game name", required: true, maxLength: 40, value: asking.name });
       const uid = Object.assign(document.createElement("input"), { value: user.email.split("@")[0], readOnly: true });
       name.oninput = () => asking.name = name.value;
       const ok = Object.assign(document.createElement("button"), { textContent: "Confirm join" });
       const note = line(""); note.style.color = "var(--orange)";
-      form.append(Object.assign(document.createElement("h2"), { textContent: "Join " + m.name }), line(`Entry fee: ${m.fee} coins · Your balance: ${coins}`),
+      form.append(Object.assign(document.createElement("h2"), { textContent: "Join " + m.name }), feeLine,
         line("Choose your slot:"), grid(d.id, m, true), name, uid, note, ok);
       form.onsubmit = e => {
         e.preventDefault();
